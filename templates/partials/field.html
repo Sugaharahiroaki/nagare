@@ -1,0 +1,13 @@
+<div class="{{ col }}"{% if field.name %} data-field="{{ field.name }}"{% endif %}>
+  {% if is_checkbox %}
+    <div class="form-check">
+      {{ field }}
+      <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    </div>
+  {% else %}
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if required %}<span class="req">必須</span>{% endif %}</label>
+    {{ field }}
+  {% endif %}
+  {% if hint %}<div class="form-hint">{{ hint }}</div>{% endif %}
+  {% for error in field.errors %}<div class="field-error"><i data-lucide="circle-alert"></i>{{ error }}</div>{% endfor %}
+</div>

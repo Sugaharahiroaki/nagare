@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load static nagare %}
+{% block title %}売上・経営分析{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">売上・経営分析</h1>
+    <p class="page-lead">{{ period.label }}（{{ period.start|date:"Y年n月j日" }}〜{{ period.end|date:"n月j日" }}）の数字です。</p>
+  </div>
+</div>
+
+<div class="chips" aria-label="期間を選ぶ">
+  {% for value, label in periods %}
+    <a class="chip {% if period.key == value %}active{% endif %}" href="?period={{ value }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="note-box mb-3"><i data-lucide="info"></i><span><strong>集計の基準：</strong>{{ basis_note }}　金額・粗利益率はデモ用の仮の設定です。</span></div>
+
+<div class="kpi-grid four">
+  <div class="kpi">
+    <div class="kpi-label"><i data-lucide="banknote"></i>売上（税抜）</div>
+    <div class="kpi-value">{{ current.sales|num }}<span class="unit">円</span></div>
+    <div class="kpi-sub">{% include "partials/trend.html" with value=sales_change label=period.compare_label %}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><i data-lucide="trending-up"></i>粗利益</div>
+    <div class="kpi-value">{{ current.profit|num }}<span class="unit">円</span></div>
+    <div class="kpi-sub">{% include "partials/trend.html" with value=profit_change label=period.compare_label %}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><i data-lucide="percent"></i>粗利益率</div>
+    <div class="kpi-value">{% if current.margin is not None %}{{ current.margin }}<span class="unit">%</span>{% else %}—{% endif %}</div>
+    <div class="kpi-sub">{% if previous.margin is not None %}比較期間は {{ previous.margin }}%{% endif %}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><i data-lucide="clipboard-list"></i>注文件数</div>
+    <div class="kpi-value">{{ current.orders }}<span class="unit">件</span></div>
+    <div class="kpi-sub">{% include "partials/trend.html" with value=orders_change label=period.compare_label %}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><i data-lucide="store"></i>利用中の店舗数</div>
+    <div class="kpi-value">{{ counts.active }}<span class="unit">店舗</span></div>
+    <div class="kpi-sub">現在の数</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><i data-lucide="user-plus"></i>新しく導入した店舗</div>
+    <div class="kpi-value">{{ new_installed }}<span class="unit">店舗</span></div>
+    <div class="kpi-sub">この期間に導入</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><i data-lucide="flask-conical"></i>お試し中の店舗数</div>
+    <div class="kpi-value">{{ counts.trial }}<span class="unit">店舗</span></div>
+    <div class="kpi-sub">現在の数</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label"><i data-lucide="calculator"></i>店舗あたり平均購入額</div>
+    <div class="kpi-value">{% if current.average is not None %}{{ current.average|num }}<span class="unit">円</span>{% else %}—{% endif %}</div>
+    <div class="kpi-sub">注文のあった {{ current.stores }}店舗の平均</div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-6">
+    <section class="card-n h-100 mb-0">
+      <h2 class="card-title-n"><i data-lucide="chart-column"></i>月別の売上推移</h2>
+      <div class="chart-box"><canvas id="chart-sales" role="img" aria-label="月別売上の棒グラフ"></canvas></div>
+    </section>
+  </div>
+  <div class="col-xl-6">
+    <section class="card-n h-100 mb-0">
+      <h2 class="card-title-n"><i data-lucide="trending-up"></i>月別の粗利益推移</h2>
+      <div class="chart-box"><canvas id="chart-profit" role="img" aria-label="月別粗利益の棒グラフ"></canvas></div>
+    </section>
+  </div>
+  <div class="col-xl-6">
+    <section class="card-n h-100 mb-0">
+      <h2 class="card-title-n"><i data-lucide="store"></i>導入店舗数の推移（累計）</h2>
+      <div class="chart-box"><canvas id="chart-installed" role="img" aria-label="導入店舗数の折れ線グラフ"></canvas></div>
+    </section>
+  </div>
+  <div class="col-xl-6">
+    <section class="card-n h-100 mb-0">
+      <h2 class="card-title-n"><i data-lucide="user-plus"></i>新規導入店舗数の推移</h2>
+      <div class="chart-box"><canvas id="chart-new" role="img" aria-label="新規導入店舗数の棒グラフ"></canvas></div>
+    </section>
+  </div>
+  <div class="col-xl-6">
+    <section class="card-n h-100 mb-0">
+      <h2 class="card-title-n"><i data-lucide="chart-pie"></i>商品カテゴリ別の売上（{{ period.label }}）</h2>
+      {% if categories %}
+        <div class="chart-box"><canvas id="chart-category" role="img" aria-label="商品カテゴリ別売上の円グラフ"></canvas></div>
+      {% else %}
+        <div class="empty"><i data-lucide="chart-pie"></i>この期間の注文はまだありません。</div>
+      {% endif %}
+    </section>
+  </div>
+  <div class="col-xl-6">
+    <section class="card-n tight h-100 mb-0">
+      <div class="p-4 pb-2"><h2 class="card-title-n mb-0"><i data-lucide="table"></i>月別の数字</h2></div>
+      <div class="table-responsive">
+        <table class="table-n">
+          <thead><tr><th>月</th><th class="num">売上</th><th class="num">粗利益</th><th class="num">注文</th><th class="num">新規導入</th></tr></thead>
+          <tbody>
+            {% for row in series %}
+              <tr><td class="main-cell nowrap">{{ row.label }}</td><td class="num">{{ row.sales|yen }}</td><td class="num">{{ row.profit|yen }}</td><td class="num">{{ row.orders }}件</td><td class="num">{{ row.installed_new }}店舗</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ chart_data|json_script:"chart-data" }}
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+<script>
+  (function () {
+    var d = JSON.parse(document.getElementById("chart-data").textContent);
+    nagareCharts.bar("chart-sales", d.labels, [{ label: "売上", data: d.sales }], { yen: true });
+    nagareCharts.bar("chart-profit", d.labels, [{ label: "粗利益", data: d.profit }], { yen: true });
+    nagareCharts.line("chart-installed", d.labels, [{ label: "導入店舗数（累計）", data: d.installed_total }], { unit: "店舗" });
+    nagareCharts.bar("chart-new", d.labels, [{ label: "新規導入", data: d.installed_new }], { unit: "店舗" });
+    nagareCharts.doughnut("chart-category", d.category_labels, d.category_values);
+  })();
+</script>
+{% endblock %}

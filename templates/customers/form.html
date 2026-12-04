@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}{% if mode == "edit" %}お客様情報の変更{% else %}新しいお客様の登録{% endif %}{% endblock %}
+
+{% block content %}
+{% if mode == "edit" %}
+  <a class="back-link" href="{{ store.get_absolute_url }}"><i data-lucide="chevron-left"></i>お客様の詳細に戻る</a>
+{% else %}
+  <a class="back-link" href="{% url 'customers:list' %}"><i data-lucide="chevron-left"></i>お客様一覧に戻る</a>
+{% endif %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{% if mode == "edit" %}お客様情報の変更{% else %}新しいお客様の登録{% endif %}</h1>
+    <p class="page-lead">
+      {% if mode == "edit" %}{{ store.display_name }}（{{ store.code }}）
+      {% else %}必須の入力は <strong>「法人名・屋号」と「店舗名」だけ</strong> です。ほかの項目は、あとから登録できます。{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if form.errors %}
+  <div class="alert alert-danger" role="alert"><i data-lucide="circle-x"></i>
+    <div>入力内容を確認してください。{% for error in form.non_field_errors %}<br>{{ error }}{% endfor %}</div>
+  </div>
+{% endif %}
+
+<form method="post" novalidate id="customer-form" data-mode="{{ mode }}">
+  {% csrf_token %}
+  {{ form.organization_id }}
+
+  {% if mode == "create" %}
+  <div class="mode-switch" role="radiogroup" aria-label="登録の種類">
+    <div><input type="radio" name="org_mode" id="mode-new" value="new" {% if not selected_organization %}checked{% endif %}>
+      <label for="mode-new"><i data-lucide="building-2"></i>新しい法人（お店）を登録する</label></div>
+    <div><input type="radio" name="org_mode" id="mode-existing" value="existing" {% if selected_organization %}checked{% endif %}>
+      <label for="mode-existing"><i data-lucide="store"></i>登録済みの法人に店舗を追加する</label></div>
+  </div>
+
+  <div class="form-section" id="existing-org-box" hidden>
+    <div class="form-section-head"><i data-lucide="search"></i>店舗を追加する法人を選ぶ</div>
+    <div class="form-section-body">
+      {{ organizations|json_script:"org-options" }}
+      {% include "partials/picker.html" with source="org-options" input="#id_organization_id" label="法人名・フリガナ・顧客番号で探す" placeholder="例：みなと食堂" picker_id="org-picker" %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- 1. 基本情報 -->
+  <div class="form-section">
+    <div class="form-section-head"><span class="step-no">1</span>基本情報</div>
+    <div class="form-section-body">
+      <div class="row g-3">
+        {% field form.org_name col="col-md-6 org-only" required=True hint="個人のお店の場合は、屋号（お店の名前）を入力してください。" %}
+        {% field form.org_name_kana col="col-md-6 org-only" %}
+        {% field form.store_name hint="1店舗だけの場合は「本店」などで構いません。" %}
+        {% field form.representative col="col-md-6 org-only" %}
+        {% field form.contact_name %}
+        {% field form.phone %}
+        {% field form.mobile %}
+        {% field form.email %}
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 所在地・配送先 -->
+  <div class="form-section">
+    <div class="form-section-head"><span class="step-no">2</span>所在地・配送先</div>
+    <div class="form-section-body">
+      <div class="org-only">
+        <div class="row g-3">
+          {% field form.postal_code col="col-md-4" %}
+          {% field form.prefecture col="col-md-4" %}
+          {% field form.city col="col-md-4" %}
+          {% field form.address %}
+          {% field form.building %}
+          {% field form.same_as_organization col="col-12" hint="チェックを外すと、配送先を別に入力できます。" %}
+        </div>
+      </div>
+      <div id="delivery-box" class="mt-3">
+        <p class="fw-bold mb-2"><i data-lucide="truck"></i> 商品の配送先</p>
+        <div class="row g-3">
+          {% field form.delivery_postal_code col="col-md-4" %}
+          {% field form.delivery_prefecture col="col-md-4" %}
+          {% field form.delivery_city col="col-md-4" %}
+          {% field form.delivery_address %}
+          {% field form.delivery_building %}
+        </div>
+      </div>
+      <div class="row g-3 mt-1">
+        {% field form.delivery_contact hint="空欄の場合は、担当者名を使います。" %}
+        {% field form.delivery_phone hint="空欄の場合は、電話番号を使います。" %}
+      </div>
+      <div class="note-box mt-3"><i data-lucide="info"></i><span>配送先の住所が空欄でも登録できます。その場合、注文の自動処理は「確認待ち」になり、ホーム画面でお知らせします。</span></div>
+    </div>
+  </div>
+
+  <!-- 3. 導入情報 -->
+  <details class="form-section" open>
+    <summary><span class="step-no">3</span>{{ brand.main_product_name }}導入情報<span class="fold"><span class="closed">開く</span><span class="opened">閉じる</span><i data-lucide="chevron-down"></i></span></summary>
+    <div class="form-section-body">
+      <div class="row g-3">
+        {% field form.status hint="「利用中」「お試し中」のお客様は、注文の自動処理の対象になります。" %}
+        {% field form.installed_on hint="利用中で空欄の場合は、今日の日付になります。" %}
+        {% field form.trial_start %}
+        {% field form.trial_end %}
+        {% field form.fryer_count col="col-md-3" %}
+        {% field form.fryer_oil_liters col="col-md-3" %}
+        {% field form.product col="col-md-6" %}
+        {% field form.filter_product col="col-md-4" %}
+        {% field form.monthly_usage col="col-md-4" %}
+        {% field form.reorder_cycle_days col="col-md-4" hint="この日数をもとに、再注文のご案内を予定します。" %}
+      </div>
+    </div>
+  </details>
+
+  <!-- 4. 取引条件 -->
+  <details class="form-section" {% if mode == "edit" or form.errors %}open{% endif %}>
+    <summary><span class="step-no">4</span>取引条件（請求・支払い）<span class="fold"><span class="closed">開く</span><span class="opened">閉じる</span><i data-lucide="chevron-down"></i></span></summary>
+    <div class="form-section-body">
+      <div class="row g-3">
+        {% field form.closing_day col="col-md-4" %}
+        {% field form.payment_due col="col-md-4" %}
+        {% field form.payment_method col="col-md-4" %}
+        {% field form.shipping_terms %}
+        {% field form.billing_name col="col-md-6 org-only" %}
+        {% field form.price_tier col="col-md-4" %}
+        {% field form.special_product col="col-md-4" hint="この店舗だけ価格を変える場合に選びます。" %}
+        {% field form.special_price col="col-md-4" hint="入力すると、注文時にこの単価が自動で使われます。" %}
+      </div>
+      <div class="note-box mt-3"><i data-lucide="info"></i><span>締め日・支払期限・支払方法がそろうと、請求の準備まで自動で進みます。未入力でも登録でき、あとから追加できます。</span></div>
+    </div>
+  </details>
+
+  <!-- 5. その他 -->
+  <details class="form-section" {% if mode == "edit" or form.errors %}open{% endif %}>
+    <summary><span class="step-no">5</span>その他（紹介元・備考）<span class="fold"><span class="closed">開く</span><span class="opened">閉じる</span><i data-lucide="chevron-down"></i></span></summary>
+    <div class="form-section-body">
+      <div class="row g-3">
+        {% field form.referral_source col="col-md-6 org-only" %}
+        {% field form.is_tomoni_referral col="col-md-6 org-only align-self-end" %}
+        {% field form.note col="col-12" %}
+      </div>
+    </div>
+  </details>
+
+  {% if mode == "edit" and sibling_count %}
+    <div class="note-box mb-3"><i data-lucide="info"></i><span>この法人にはほかに {{ sibling_count }}店舗あります。法人名・所在地・請求先・紹介元を変えると、同じ法人のすべての店舗に反映されます。</span></div>
+  {% endif %}
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="check"></i>{% if mode == "edit" %}この内容で保存する{% else %}この内容で登録する{% endif %}</button>
+    <a class="btn btn-light" href="{% if mode == 'edit' %}{{ store.get_absolute_url }}{% else %}{% url 'customers:list' %}{% endif %}">やめる</a>
+    {% if mode == "create" %}<span class="muted small">登録すると、注文受付・自動化・フォロー予定の準備まで自動で行います。</span>{% endif %}
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("customer-form");
+  var same = document.getElementById("id_same_as_organization");
+  var deliveryBox = document.getElementById("delivery-box");
+  var orgId = document.getElementById("id_organization_id");
+  var existingBox = document.getElementById("existing-org-box");
+  var isCreate = form.dataset.mode === "create";
+
+  function existingMode() {
+    var radio = document.getElementById("mode-existing");
+    return isCreate && radio && radio.checked;
+  }
+  function refresh() {
+    var existing = existingMode();
+    if (existingBox) { existingBox.hidden = !existing; }
+    document.querySelectorAll(".org-only").forEach(function (el) { el.hidden = existing; });
+    // 登録済みの法人に店舗を追加するときは、配送先を必ず表示する
+    deliveryBox.hidden = !existing && same.checked;
+  }
+  same.addEventListener("change", refresh);
+  document.querySelectorAll("[name=org_mode]").forEach(function (radio) {
+    radio.addEventListener("change", function () {
+      if (!existingMode()) {
+        orgId.value = "";
+        same.checked = true;
+      } else {
+        same.checked = false;
+      }
+      refresh();
+    });
+  });
+  form.addEventListener("submit", function (event) {
+    if (existingMode() && !orgId.value) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      alert("店舗を追加する法人を選んでください。");
+    }
+    if (!existingMode() && isCreate) { orgId.value = ""; }
+  }, true);
+  refresh();
+})();
+</script>
+{% endblock %}

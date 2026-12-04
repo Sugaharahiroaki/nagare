@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}お客様管理{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">お客様管理</h1>
+    <p class="page-lead">店舗ごとに表示しています。行を押すと、くわしい情報が開きます。</p>
+  </div>
+  <a class="btn btn-primary btn-lg" href="{% url 'customers:create' %}"><i data-lucide="user-plus"></i>新しいお客様を登録</a>
+</div>
+
+<form method="get" class="search-bar" role="search">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="会社名・店舗名・担当者名・電話番号・顧客番号で探す" aria-label="お客様を探す">
+  <button type="submit" class="btn btn-primary"><i data-lucide="search"></i>探す</button>
+  {% if query %}<a class="btn btn-light" href="{% querystring q=None page=None %}">取り消す</a>{% endif %}
+</form>
+
+<div class="chips" aria-label="利用状況で絞り込む">
+  {% for value, label, count in filters %}
+    <a class="chip {% if status == value %}active{% endif %}" href="{% querystring status=value|default:None page=None %}">{{ label }}<span class="n">{{ count }}</span></a>
+  {% endfor %}
+</div>
+
+<p class="result-count">{{ total }}店舗{% if query %}（「{{ query }}」で検索）{% endif %}</p>
+
+{% if page.object_list %}
+<div class="card-n tight desktop-only">
+  <table class="table-n">
+    <thead>
+      <tr>
+        <th>顧客番号</th><th>会社名 ／ 店舗名</th><th>担当者</th><th>電話番号</th><th>利用状況</th>
+        <th>導入日</th><th>最終注文日</th><th class="num">今月の購入金額</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for store in page %}
+        <tr class="row-link" data-href="{{ store.get_absolute_url }}">
+          <td class="nowrap"><span class="d-block">{{ store.organization.code }}</span><span class="sub-cell">{{ store.code }}</span></td>
+          <td>
+            <a class="main-cell d-block text-decoration-none" href="{{ store.get_absolute_url }}">{{ store.organization.name }}</a>
+            <span class="sub-cell">{{ store.name }}</span>
+            {% if store.needs_follow or store.has_open_note %}<span class="status status-warn ms-1"><i data-lucide="flag"></i>要フォロー</span>{% endif %}
+          </td>
+          <td>{{ store.contact_name|dash }}</td>
+          <td class="nowrap">{{ store.phone|default:store.organization.phone|dash }}</td>
+          <td>{% badge store.status store.get_status_display %}</td>
+          <td class="nowrap">{{ store.installation.installed_on|date:"Y/m/d"|dash }}</td>
+          <td class="nowrap">{{ store.last_order|date:"Y/m/d"|dash }}</td>
+          <td class="num">{% if store.month_total %}{{ store.month_total|yen }}{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="mobile-only">
+  {% for store in page %}
+    <a class="m-card" href="{{ store.get_absolute_url }}">
+      <div class="m-card-head">
+        <div>
+          <div class="m-card-title">{{ store.organization.name }}</div>
+          <div class="muted">{{ store.name }}</div>
+        </div>
+        {% badge store.status store.get_status_display %}
+      </div>
+      <dl>
+        <dt>顧客番号</dt><dd>{{ store.organization.code }}（{{ store.code }}）</dd>
+        <dt>担当者</dt><dd>{{ store.contact_name|dash }}</dd>
+        <dt>電話番号</dt><dd>{{ store.phone|default:store.organization.phone|dash }}</dd>
+        <dt>最終注文日</dt><dd>{{ store.last_order|date:"Y/m/d"|dash }}</dd>
+        <dt>今月の購入</dt><dd>{% if store.month_total %}{{ store.month_total|yen }}{% else %}—{% endif %}</dd>
+      </dl>
+      {% if store.needs_follow or store.has_open_note %}<div class="mt-2"><span class="status status-warn"><i data-lucide="flag"></i>要フォロー</span></div>{% endif %}
+    </a>
+  {% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="card-n"><div class="empty"><i data-lucide="search"></i>当てはまるお客様が見つかりませんでした。<br>検索の文字や絞り込みを変えてお試しください。</div></div>
+{% endif %}
+{% endblock %}

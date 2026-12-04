@@ -1,0 +1,13 @@
+{# 候補から選ぶ入力。source: JSON の要素ID、input: 選んだIDを入れる入力欄、placeholder、label #}
+<div class="picker" data-picker data-source="#{{ source }}" data-input="{{ input }}"{% if picker_id %} id="{{ picker_id }}"{% endif %}>
+  <div data-picker-picked class="picked" hidden>
+    <i data-lucide="circle-check"></i>
+    <div class="flex-grow-1"><div class="l"></div><div class="s"></div></div>
+    <button type="button" class="btn btn-light btn-sm" data-picker-clear><i data-lucide="refresh-cw"></i>選び直す</button>
+  </div>
+  <div data-picker-chooser>
+    <label class="form-label" for="{{ source }}-search">{{ label }}</label>
+    <input type="search" class="form-control" id="{{ source }}-search" data-picker-search placeholder="{{ placeholder }}" autocomplete="off">
+    <ul class="picker-list" data-picker-list></ul>
+  </div>
+</div>

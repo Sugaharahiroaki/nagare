@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/*
+!media/.gitkeep
+.vscode/
+.idea/
+*.log
+test-results/
+
+# sales proposal materials (kept local only)
+docs/proposal/

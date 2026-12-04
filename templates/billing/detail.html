@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}請求 {{ invoice.number }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'billing:list' %}"><i data-lucide="chevron-left"></i>請求一覧に戻る</a>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">請求 {{ invoice.number }}</h1>
+    <p class="page-lead d-flex flex-wrap align-items-center gap-2">
+      {% badge invoice.status invoice.get_status_display %}
+      <span class="fw-bold">{{ invoice.organization.billing_display }} 御中</span>
+      <span>{{ invoice.period_start|date:"Y年n月j日" }}〜{{ invoice.period_end|date:"n月j日" }}分</span>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary" href="{% url 'billing:print' invoice.pk %}" target="_blank" rel="noopener"><i data-lucide="printer"></i>請求書を表示・印刷</a>
+    {% if invoice.status == "draft" %}
+      <form method="post" action="{% url 'billing:issue' invoice.pk %}" data-confirm="請求書を発行します（デモ：実際の送付は行いません）。よろしいですか？">{% csrf_token %}
+        <button type="submit" class="btn btn-primary"><i data-lucide="send"></i>請求書を発行する</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if invoice.status == "overdue" %}
+  <div class="alert alert-danger" role="alert"><i data-lucide="circle-alert"></i><div>支払期限（{{ invoice.due_date|date:"Y年n月j日" }}）を過ぎています。未入金残高は <strong>{{ invoice.balance|yen }}</strong> です。</div></div>
+{% elif invoice.status == "draft" %}
+  <div class="alert alert-info" role="status"><i data-lucide="info"></i><div>この請求はまだ発行していません。対象期間の注文が、自動処理のたびに追加されます。</div></div>
+{% endif %}
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label"><i data-lucide="receipt"></i>請求金額（税込）</div><div class="kpi-value">{{ invoice.total|num }}<span class="unit">円</span></div><div class="kpi-sub">うち消費税 {{ invoice.tax|yen }}</div></div>
+  <div class="kpi"><div class="kpi-label"><i data-lucide="wallet"></i>入金済み金額</div><div class="kpi-value">{{ invoice.paid_amount|num }}<span class="unit">円</span></div></div>
+  <div class="kpi {% if invoice.status == 'overdue' %}attention{% endif %}"><div class="kpi-label"><i data-lucide="circle-dot"></i>未入金残高</div><div class="kpi-value">{{ invoice.balance|num }}<span class="unit">円</span></div><div class="kpi-sub">支払期限 {{ invoice.due_date|date:"Y年n月j日"|dash }}</div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <section class="card-n tight">
+      <div class="p-4 pb-2"><h2 class="card-title-n mb-0"><i data-lucide="clipboard-list"></i>請求の内訳（注文 {{ items|length }}件）</h2></div>
+      <div class="table-responsive">
+        <table class="table-n">
+          <thead><tr><th>注文番号</th><th>店舗・内容</th><th class="num">金額（税抜）</th><th class="num">消費税</th><th class="num">金額（税込）</th></tr></thead>
+          <tbody>
+            {% for item in items %}
+              <tr class="row-link" data-href="{{ item.order.get_absolute_url }}">
+                <td class="nowrap"><a class="text-decoration-none fw-bold" href="{{ item.order.get_absolute_url }}">{{ item.order.number }}</a></td>
+                <td>{{ item.description }}</td>
+                <td class="num">{{ item.subtotal|yen }}</td>
+                <td class="num">{{ item.tax|yen }}</td>
+                <td class="num">{{ item.total|yen }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="muted">請求対象の注文がありません。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <div class="col-xl-5">
+    {% if can_pay %}
+    <section class="card-n">
+      <h2 class="card-title-n"><i data-lucide="wallet"></i>入金を登録する</h2>
+      <form method="post" action="{% url 'billing:pay' invoice.pk %}">
+        {% csrf_token %}
+        <div class="row g-3">
+          {% field payment_form.amount col="col-6" %}
+          {% field payment_form.paid_on col="col-6" %}
+          {% field payment_form.method col="col-12" %}
+          {% field payment_form.note col="col-12" %}
+          <div class="col-12"><button type="submit" class="btn btn-primary"><i data-lucide="check"></i>入金を登録する</button></div>
+        </div>
+      </form>
+      <p class="form-hint mt-2 mb-0">デモ用の手動登録です。本番では銀行の入金データとの照合を想定しています。</p>
+    </section>
+    {% endif %}
+    <section class="card-n">
+      <h2 class="card-title-n"><i data-lucide="history"></i>入金の記録</h2>
+      {% for payment in payments %}
+        <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+          <div class="flex-grow-1"><div class="fw-bold">{{ payment.paid_on|date:"Y年n月j日" }}</div><div class="muted small">{{ payment.method }}{% if payment.note %}　{{ payment.note }}{% endif %}</div></div>
+          <div class="fw-bold">{{ payment.amount|yen }}</div>
+        </div>
+      {% empty %}
+        <p class="muted mb-0">入金の記録はまだありません。</p>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

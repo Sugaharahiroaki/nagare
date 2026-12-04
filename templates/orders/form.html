@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load static nagare %}
+{% block title %}注文の登録{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'orders:list' %}"><i data-lucide="chevron-left"></i>注文一覧に戻る</a>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">注文の登録</h1>
+    <p class="page-lead">お客様を選ぶと、配送先・取引条件・販売単価が自動で入ります。</p>
+  </div>
+</div>
+
+{% if errors %}
+  <div class="alert alert-danger" role="alert"><i data-lucide="circle-x"></i>
+    <div>入力内容を確認してください。{% for error in errors %}<br>{{ error }}{% endfor %}</div>
+  </div>
+{% endif %}
+
+<form method="post" id="order-form" novalidate data-info-url="{% url 'orders:store_info' 0 %}">
+  {% csrf_token %}
+  <input type="hidden" name="store" id="id_store" value="{{ state.store_id|default:'' }}">
+
+  <!-- 1. お客様 -->
+  <div class="form-section">
+    <div class="form-section-head"><span class="step-no">1</span>お客様（店舗）を選ぶ</div>
+    <div class="form-section-body">
+      {{ stores|json_script:"store-options" }}
+      {% include "partials/picker.html" with source="store-options" input="#id_store" label="会社名・店舗名・顧客番号で探す" placeholder="例：みなと食堂" picker_id="store-picker" %}
+
+      <div id="store-info" class="mt-3" hidden>
+        <div id="store-warning" class="alert alert-warning" role="alert" hidden><i data-lucide="triangle-alert"></i><div></div></div>
+        <div class="note-box"><i data-lucide="circle-check"></i>
+          <span>お客様台帳から自動で取得しました：　締め日 <strong data-term="closing"></strong>　／　支払期限 <strong data-term="due"></strong>　／　支払方法 <strong data-term="method"></strong>　／　<strong data-term="shipping"></strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 商品 -->
+  <div class="form-section">
+    <div class="form-section-head"><span class="step-no">2</span>商品と数量</div>
+    <div class="form-section-body">
+      <p class="muted" id="lines-hint">先にお客様を選んでください。お客様ごとの販売単価が自動で入ります。</p>
+      <div id="lines"></div>
+      <button type="button" class="btn btn-outline-primary mt-3" id="add-line" disabled><i data-lucide="plus"></i>商品を追加する</button>
+
+      <div class="totals mt-4" aria-live="polite">
+        <div><span>小計（税抜）</span><span id="t-subtotal">0円</span></div>
+        <div><span>消費税</span><span id="t-tax">0円</span></div>
+        <div class="grand"><span>合計金額</span><span id="t-total">0円</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 配送先 -->
+  <div class="form-section">
+    <div class="form-section-head"><span class="step-no">3</span>配送先・受付方法</div>
+    <div class="form-section-body">
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label" for="id_delivery_postal_code">郵便番号</label>
+          <input type="text" class="form-control" name="delivery_postal_code" id="id_delivery_postal_code" maxlength="8" inputmode="numeric" value="{{ state.delivery.postal_code }}">
+        </div>
+        <div class="col-md-9">
+          <label class="form-label" for="id_delivery_address">配送先の住所</label>
+          <input type="text" class="form-control" name="delivery_address" id="id_delivery_address" maxlength="255" value="{{ state.delivery.address }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_delivery_contact">配送先担当者</label>
+          <input type="text" class="form-control" name="delivery_contact" id="id_delivery_contact" maxlength="60" value="{{ state.delivery.contact }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_delivery_phone">配送先電話番号</label>
+          <input type="text" class="form-control" name="delivery_phone" id="id_delivery_phone" maxlength="20" inputmode="tel" value="{{ state.delivery.phone }}">
+        </div>
+        <div class="col-12" id="address-warning" hidden>
+          <div class="alert alert-warning mb-0" role="alert"><i data-lucide="triangle-alert"></i><div>配送先の住所が空欄です。このまま登録できますが、自動処理は「確認待ち」で止まり、ホーム画面でお知らせします。</div></div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_channel">注文受付経路</label>
+          <select class="form-select" name="channel" id="id_channel">
+            {% for value, label in channels %}<option value="{{ value }}" {% if state.channel == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="id_note">備考</label>
+          <textarea class="form-control" name="note" id="id_note" rows="2">{{ state.note }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="check"></i>この内容で注文を登録する</button>
+    <a class="btn btn-light" href="{% url 'orders:list' %}">やめる</a>
+    <span class="ms-auto fw-bold" style="font-size:1.2rem">合計 <span id="t-total-2">0円</span></span>
+  </div>
+</form>
+
+<template id="line-template">
+  <div class="line-row">
+    <div class="line-product">
+      <label>商品</label>
+      <select class="form-select" name="product" aria-label="商品"></select>
+      <div class="price-kind"></div>
+    </div>
+    <div>
+      <label>数量</label>
+      <input type="number" class="form-control" name="quantity" min="1" max="9999" value="1" inputmode="numeric" aria-label="数量">
+    </div>
+    <div>
+      <label>販売単価（税抜・円）</label>
+      <input type="number" class="form-control" name="unit_price" min="0" step="1" inputmode="numeric" aria-label="販売単価">
+    </div>
+    <div>
+      <label>金額（税抜）</label>
+      <div class="line-amount">0円</div>
+    </div>
+    <div>
+      <button type="button" class="icon-btn" data-remove aria-label="この商品を削除"><i data-lucide="trash-2"></i></button>
+    </div>
+  </div>
+</template>
+{% endblock %}
+
+{% block scripts %}
+{{ state|json_script:"order-state" }}
+<script src="{% static 'js/order_form.js' %}"></script>
+{% endblock %}

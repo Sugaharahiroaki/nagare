@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}営業管理{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">営業管理</h1>
+    <p class="page-lead">お問い合わせから正式導入までの進み具合です。{% if overdue_count %}対応予定日を過ぎた商談が <strong>{{ overdue_count }}件</strong> あります。{% endif %}</p>
+  </div>
+  <a class="btn btn-primary btn-lg" href="{% url 'customers:create' %}"><i data-lucide="user-plus"></i>新しいお客様を登録</a>
+</div>
+
+<div class="stage-grid" aria-label="営業の段階ごとの件数">
+  {% for item in stages %}
+    <a class="stage {% if stage == item.value %}active{% endif %}" href="?stage={{ item.value }}">
+      <div class="no">段階 {{ item.number }}</div>
+      <div class="name">{{ item.label }}</div>
+      <div class="n">{{ item.count }}<small>件</small></div>
+    </a>
+  {% endfor %}
+</div>
+
+<div class="chips">
+  <a class="chip {% if stage == 'progress' %}active{% endif %}" href="?stage=progress">進行中の商談<span class="n">{{ progress_count }}</span></a>
+  <a class="chip {% if stage == 'all' %}active{% endif %}" href="?stage=all">すべて<span class="n">{{ all_count }}</span></a>
+</div>
+
+{% if page.object_list %}
+<div class="card-n tight desktop-only">
+  <table class="table-n">
+    <thead><tr><th>会社名 ／ 店舗名</th><th>営業状況</th><th>初回問い合わせ</th><th>紹介元</th><th>最終対応日</th><th>次回対応予定日</th><th>お試し期間</th><th>正式導入日</th></tr></thead>
+    <tbody>
+      {% for store in page %}
+        <tr class="row-link" data-href="{% url 'sales:edit' store.pk %}">
+          <td><a class="main-cell d-block text-decoration-none" href="{% url 'sales:edit' store.pk %}">{{ store.organization.name }}</a><span class="sub-cell">{{ store.name }}</span></td>
+          <td>{% badge store.sales_stage store.get_sales_stage_display %}</td>
+          <td class="nowrap">{{ store.first_inquiry_on|date:"Y/m/d"|dash }}</td>
+          <td>{{ store.organization.referral_source|dash }}</td>
+          <td class="nowrap">{{ store.last_contact_on|date:"Y/m/d"|dash }}</td>
+          <td class="nowrap">
+            {% if store.next_action_on %}{{ store.next_action_on|date:"Y/m/d" }}
+              {% if store.next_action_on < today and store.sales_stage != "lost" and store.sales_stage != "continuing" %}<span class="status status-danger d-inline-flex"><i data-lucide="circle-alert"></i>期限超過</span>{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td class="nowrap">{% if store.installation.trial_start %}{{ store.installation.trial_start|date:"m/d" }}〜{{ store.installation.trial_end|date:"m/d"|dash }}{% else %}—{% endif %}</td>
+          <td class="nowrap">{{ store.installation.installed_on|date:"Y/m/d"|dash }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="mobile-only">
+  {% for store in page %}
+    <a class="m-card" href="{% url 'sales:edit' store.pk %}">
+      <div class="m-card-head"><div><div class="m-card-title">{{ store.organization.name }}</div><div class="muted">{{ store.name }}</div></div>{% badge store.sales_stage store.get_sales_stage_display %}</div>
+      <dl>
+        <dt>最終対応日</dt><dd>{{ store.last_contact_on|date:"Y/m/d"|dash }}</dd>
+        <dt>次回対応予定</dt><dd>{{ store.next_action_on|date:"Y/m/d"|dash }}{% if store.next_action_on and store.next_action_on < today and store.sales_stage != "lost" and store.sales_stage != "continuing" %} <span class="status status-danger"><i data-lucide="circle-alert"></i>期限超過</span>{% endif %}</dd>
+        <dt>紹介元</dt><dd>{{ store.organization.referral_source|dash }}</dd>
+      </dl>
+    </a>
+  {% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="card-n"><div class="empty"><i data-lucide="handshake"></i>この段階の商談はありません。</div></div>
+{% endif %}
+
+<section class="card-n mt-4">
+  <h2 class="card-title-n"><i data-lucide="calendar-clock"></i>これからのフォロー予定</h2>
+  {% for task in follow_ups %}
+    <div class="d-flex flex-wrap align-items-center gap-3 py-2 border-bottom">
+      <span class="nowrap fw-bold" style="min-width: 6.5em">{{ task.due_date|date:"n月j日（D）" }}</span>
+      {% if task.due_date < today %}<span class="status status-danger"><i data-lucide="circle-alert"></i>期限超過</span>{% endif %}
+      <div class="flex-grow-1"><a class="fw-bold" href="{{ task.store.get_absolute_url }}#tab-activities">{{ task.store.display_name }}</a><span class="muted d-block small">{{ task.title }}</span></div>
+      <form method="post" action="{% url 'sales:follow_up_done' task.pk %}">{% csrf_token %}
+        <button type="submit" class="btn btn-light btn-sm"><i data-lucide="check"></i>完了にする</button>
+      </form>
+    </div>
+  {% empty %}
+    <p class="muted mb-0">フォロー予定はありません。</p>
+  {% endfor %}
+</section>
+{% endblock %}

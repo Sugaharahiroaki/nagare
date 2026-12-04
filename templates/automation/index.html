@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}自動化の状況{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">自動化の状況</h1>
+    <p class="page-lead">すべてのお客様（{{ store_count }}店舗）を、同じ {{ flows|length }}種類の仕組みで処理しています。お客様が増えても、仕組みを作り直す必要はありません。</p>
+  </div>
+  <a class="btn btn-outline-primary" href="{% url 'automation:logs' %}"><i data-lucide="history"></i>自動化の記録を見る</a>
+</div>
+
+<section class="card-n">
+  <h2 class="card-title-n"><i data-lucide="route"></i>どのお客様も、同じ流れで処理します</h2>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <span class="chip">できごと（登録・注文など）</span><i data-lucide="arrow-right"></i>
+    <span class="chip">お客様・店舗の情報を取得</span><i data-lucide="arrow-right"></i>
+    <span class="chip">取引条件を取得</span><i data-lucide="arrow-right"></i>
+    <span class="chip">必要な情報を確認</span><i data-lucide="arrow-right"></i>
+    <span class="chip">業務を実行</span><i data-lucide="arrow-right"></i>
+    <span class="chip">結果を記録</span><i data-lucide="arrow-right"></i>
+    <span class="chip">必要なら確認事項を作成</span>
+  </div>
+</section>
+
+<div class="row g-3">
+  {% for flow in flows %}
+    <div class="col-xl-6">
+      <section class="card-n h-100 mb-0">
+        <div class="d-flex align-items-start gap-3">
+          <span class="quick-btn p-0 border-0" style="min-height:0"><span class="ico"><i data-lucide="{{ flow.icon }}"></i></span></span>
+          <div class="flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <h2 style="font-size:1.2rem">{{ flow.name }}</h2>
+              {% if flow.is_enabled %}{% badge "on" "動いています" %}{% else %}{% badge "off" "止めています" %}{% endif %}
+            </div>
+            <p class="muted mb-2">{{ flow.description }}</p>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <a class="status status-success text-decoration-none" href="{% url 'automation:logs' %}?flow={{ flow.code }}&result=success"><i data-lucide="circle-check"></i>成功 {{ flow.success_count }}件</a>
+              <a class="status {% if flow.pending_count %}status-warn{% else %}status-muted{% endif %} text-decoration-none" href="{% url 'automation:logs' %}?flow={{ flow.code }}&result=pending"><i data-lucide="triangle-alert"></i>確認待ち {{ flow.pending_count }}件</a>
+              <a class="status {% if flow.error_count %}status-danger{% else %}status-muted{% endif %} text-decoration-none" href="{% url 'automation:logs' %}?flow={{ flow.code }}&result=error"><i data-lucide="circle-x"></i>エラー {{ flow.error_count }}件</a>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+              <span class="muted small">最終実行：{% if flow.last_run %}{{ flow.last_run|date:"Y年n月j日 H:i" }}{% else %}まだありません{% endif %}</span>
+              <form method="post" action="{% url 'automation:toggle' flow.pk %}" class="ms-auto" data-confirm="「{{ flow.name }}」の自動化を{% if flow.is_enabled %}止めます{% else %}動かします{% endif %}。よろしいですか？">{% csrf_token %}
+                <button type="submit" class="btn btn-light btn-sm"><i data-lucide="{% if flow.is_enabled %}circle-pause{% else %}play{% endif %}"></i>{% if flow.is_enabled %}止める{% else %}動かす{% endif %}</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  {% endfor %}
+</div>
+
+<section class="card-n mt-4">
+  <div class="card-head">
+    <h2 class="card-title-n"><i data-lucide="history"></i>最近の自動処理</h2>
+    <a class="btn btn-light btn-sm" href="{% url 'automation:logs' %}">すべて見る<i data-lucide="chevron-right"></i></a>
+  </div>
+  {% for run in recent_runs %}
+    <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
+      <span class="muted nowrap small" style="min-width: 7.5em">{{ run.executed_at|date:"n/j H:i" }}</span>
+      {% badge run.result run.get_result_display %}
+      <span class="fw-bold">{{ run.flow.name }}</span>
+      <span class="flex-grow-1">{{ run.message }}</span>
+    </div>
+  {% empty %}
+    <p class="muted mb-0">自動処理の記録はまだありません。</p>
+  {% endfor %}
+  <div class="note-box mt-3"><i data-lucide="info"></i><span>デモ版では、メーカー・配送会社・会計ソフト・LINE などの外部サービスとはつながっていません。外部とのやり取りはすべて「疑似実行」として記録しています。</span></div>
+</section>
+{% endblock %}

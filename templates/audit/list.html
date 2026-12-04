@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}操作履歴{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">操作履歴</h1>
+    <p class="page-lead">この画面で行った登録・変更などの記録です（{{ total }}件）。</p>
+  </div>
+</div>
+
+{% if page.object_list %}
+<div class="card-n tight">
+  <div class="table-responsive">
+    <table class="table-n">
+      <thead><tr><th>日時</th><th>利用者</th><th>操作</th><th>対象</th><th>内容</th></tr></thead>
+      <tbody>
+        {% for log in page %}
+          <tr>
+            <td class="nowrap">{{ log.created_at|date:"Y/m/d H:i" }}</td>
+            <td class="nowrap">{{ log.user.last_name|default:log.user.username|dash }}</td>
+            <td class="main-cell nowrap">{{ log.action }}</td>
+            <td>{{ log.target_label|dash }}{% if log.target_type %}<span class="sub-cell d-block">{{ log.target_type }}</span>{% endif %}</td>
+            <td>{{ log.detail|dash }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="card-n"><div class="empty"><i data-lucide="history"></i>操作の記録はまだありません。</div></div>
+{% endif %}
+{% endblock %}

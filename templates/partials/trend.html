@@ -1,0 +1,1 @@
+{% if value is None %}<span class="muted">{{ label }}：比較できるデータがありません</span>{% elif value >= 0 %}{{ label }} <span class="trend up"><i data-lucide="arrow-up-right"></i>{{ value }}% 増</span>{% else %}{{ label }} <span class="trend down"><i data-lucide="arrow-down-right"></i>{{ value|cut:"-" }}% 減</span>{% endif %}

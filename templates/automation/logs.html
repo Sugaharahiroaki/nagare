@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}自動化の記録{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'automation:index' %}"><i data-lucide="chevron-left"></i>自動化の状況に戻る</a>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">自動化の記録</h1>
+    <p class="page-lead">自動で行った処理を、新しい順に表示しています。行を押すと、処理の内訳が開きます。</p>
+  </div>
+</div>
+
+<form method="get" class="card-n">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label" for="f-flow">処理の種類</label>
+      <select class="form-select" name="flow" id="f-flow">
+        <option value="">すべて</option>
+        {% for flow in flows %}<option value="{{ flow.code }}" {% if flow.code == flow_code %}selected{% endif %}>{{ flow.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="f-result">処理結果</label>
+      <select class="form-select" name="result" id="f-result">
+        <option value="">すべて</option>
+        {% for value, label in results %}<option value="{{ value }}" {% if value == result %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3"><button type="submit" class="btn btn-primary w-100"><i data-lucide="list-filter"></i>絞り込む</button></div>
+  </div>
+</form>
+
+<p class="result-count">{{ total }}件</p>
+
+{% for run in page %}
+  <details class="form-section mb-2">
+    <summary style="font-size:1rem; padding: 14px 18px; font-weight: 500;" class="flex-wrap">
+      <span class="muted nowrap" style="min-width: 8.5em">{{ run.executed_at|date:"Y/m/d H:i" }}</span>
+      {% badge run.result run.get_result_display %}
+      <strong>{{ run.flow.name }}</strong>
+      <span>{{ run.message }}</span>
+      <span class="fold"><span class="closed">内訳を見る</span><span class="opened">閉じる</span><i data-lucide="chevron-down"></i></span>
+    </summary>
+    <div class="form-section-body">
+      <dl class="dl-n mb-3">
+        <dt>対象のお客様</dt><dd>{% if run.store %}<a href="{{ run.store.get_absolute_url }}">{{ run.store.display_name }}</a>{% elif run.invoice %}{{ run.invoice.organization.billing_display }}{% else %}—{% endif %}</dd>
+        <dt>対象の注文・請求</dt><dd>{% if run.order %}<a href="{{ run.order.get_absolute_url }}">注文 {{ run.order.number }}</a>{% elif run.invoice %}<a href="{{ run.invoice.get_absolute_url }}">請求 {{ run.invoice.number }}</a>{% else %}—{% endif %}</dd>
+        {% if run.error_detail %}<dt>エラー内容</dt><dd>{{ run.error_detail }}</dd>{% endif %}
+        <dt>再実行</dt><dd>{% if run.can_retry and run.order %}できます{% else %}不要{% endif %}</dd>
+        <dt>実行の種類</dt><dd>{% if run.is_demo %}デモ実行（外部への送信なし）{% else %}通常実行{% endif %}</dd>
+      </dl>
+      {% include "partials/run_steps.html" %}
+      {% if run.can_retry and run.order %}
+        <form method="post" action="{% url 'automation:retry' run.pk %}">{% csrf_token %}
+          <button type="submit" class="btn btn-primary"><i data-lucide="rotate-cw"></i>もう一度実行する</button>
+        </form>
+      {% endif %}
+    </div>
+  </details>
+{% empty %}
+  <div class="card-n"><div class="empty"><i data-lucide="history"></i>当てはまる記録はありません。</div></div>
+{% endfor %}
+{% include "partials/pagination.html" %}
+{% endblock %}

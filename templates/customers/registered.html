@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}お客様の登録が完了しました{% endblock %}
+
+{% block content %}
+<div class="card-n" style="max-width: 860px; margin-inline: auto;">
+  <div class="done-hero">
+    <div class="big"><i data-lucide="check"></i></div>
+    <h1>お客様の登録が完了しました</h1>
+    <p class="page-lead mt-2"><strong>{{ store.display_name }}</strong><br>顧客番号 {{ store.organization.code }}　／　店舗番号 {{ store.code }}</p>
+  </div>
+
+  {% if run %}
+    <p class="muted text-center mb-2">登録に合わせて、次の準備を自動で行いました。</p>
+    <div class="reveal">
+      <ul class="result-list">
+        {% for step in run.steps %}
+          <li class="{{ step.status }}">
+            <span class="mark"><i data-lucide="{% if step.status == 'pending' %}triangle-alert{% else %}check{% endif %}"></i></span>
+            <div>
+              <div class="label">{{ step.label }}</div>
+              <div class="detail">{{ step.detail }}</div>
+            </div>
+            {% badge step.status step.status|step_label %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% else %}
+    <div class="alert alert-warning"><i data-lucide="triangle-alert"></i><div>お客様の登録は完了しましたが、「新規顧客登録」の自動化が停止中のため、処理の記録は作成していません。</div></div>
+  {% endif %}
+
+  {% if missing %}
+    <div class="alert alert-warning mt-3" role="alert"><i data-lucide="triangle-alert"></i>
+      <div><strong>あとで登録が必要な情報があります：</strong>{{ missing|join:"、" }}<br>
+      登録するまで、このお客様の注文は自動処理の前に「確認待ち」で止まります。
+      <a href="{% url 'customers:edit' store.pk %}" class="fw-bold">いま登録する</a></div>
+    </div>
+  {% else %}
+    <div class="alert alert-success mt-3" role="status"><i data-lucide="circle-check"></i>
+      <div>必要な情報がそろっています。このお客様の注文は、受付から請求の準備まで自動で進みます。</div>
+    </div>
+  {% endif %}
+
+  <div class="note-box mt-3"><i data-lucide="info"></i><span>「デモ設定済み」は、LINE やメールなど外部サービスとの接続が必要な部分です。デモ版では外部サービスへの登録は行っていません。</span></div>
+
+  <div class="d-flex flex-wrap gap-3 justify-content-center mt-4">
+    <a class="btn btn-primary btn-lg" href="{{ store.get_absolute_url }}"><i data-lucide="user-round"></i>お客様の詳細を見る</a>
+    <a class="btn btn-outline-primary btn-lg" href="{% url 'orders:create' %}?store={{ store.pk }}"><i data-lucide="clipboard-plus"></i>このお客様の注文を登録</a>
+  </div>
+  <div class="d-flex flex-wrap gap-3 justify-content-center mt-3">
+    <a class="btn btn-light" href="{% url 'customers:create' %}"><i data-lucide="user-plus"></i>続けてお客様を登録</a>
+    <a class="btn btn-light" href="{% url 'home' %}"><i data-lucide="house"></i>ホームに戻る</a>
+  </div>
+</div>
+{% endblock %}

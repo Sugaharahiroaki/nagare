@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load static nagare %}
+{% block title %}ホーム{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ greeting }}、{{ user_display_name }}様</h1>
+    <p class="page-lead">{{ today|date:"n月j日（D）" }}の状況です。{% if task_count %}確認が必要な業務が <strong>{{ task_count }}件</strong> あります。{% else %}確認が必要な業務はありません。{% endif %}</p>
+  </div>
+</div>
+
+<div class="quick-grid">
+  <a class="quick-btn primary" href="{% url 'customers:create' %}"><span class="ico"><i data-lucide="user-plus"></i></span>新しいお客様を登録</a>
+  <a class="quick-btn" href="{% url 'orders:create' %}"><span class="ico"><i data-lucide="clipboard-plus"></i></span>注文を登録</a>
+  <a class="quick-btn" href="{% url 'customers:list' %}"><span class="ico"><i data-lucide="search"></i></span>お客様を探す</a>
+  <a class="quick-btn" href="{% url 'automation:tasks' %}"><span class="ico"><i data-lucide="clipboard-list"></i></span>確認が必要な業務を見る</a>
+</div>
+
+<div class="kpi-grid">
+  <a class="kpi" href="{% url 'customers:list' %}?status=active">
+    <div class="kpi-label"><i data-lucide="store"></i>利用中の店舗数</div>
+    <div class="kpi-value">{{ active_stores }}<span class="unit">店舗</span></div>
+  </a>
+  <a class="kpi" href="{% url 'customers:list' %}?status=trial">
+    <div class="kpi-label"><i data-lucide="flask-conical"></i>お試し中の店舗数</div>
+    <div class="kpi-value">{{ trial_stores }}<span class="unit">店舗</span></div>
+  </a>
+  <a class="kpi" href="{% url 'orders:list' %}">
+    <div class="kpi-label"><i data-lucide="clipboard-list"></i>本日の注文件数</div>
+    <div class="kpi-value">{{ today_orders }}<span class="unit">件</span></div>
+  </a>
+  <a class="kpi" href="{% url 'analytics:index' %}">
+    <div class="kpi-label"><i data-lucide="banknote"></i>今月の売上（税抜）</div>
+    <div class="kpi-value">{{ month.sales|num }}<span class="unit">円</span></div>
+    <div class="kpi-sub">{{ today|date:"n月j日" }}までの合計　／　先月は {{ last_month.sales|yen }}</div>
+  </a>
+  <a class="kpi" href="{% url 'analytics:index' %}">
+    <div class="kpi-label"><i data-lucide="trending-up"></i>今月の粗利益</div>
+    <div class="kpi-value">{{ month.profit|num }}<span class="unit">円</span></div>
+    <div class="kpi-sub">{% if month.margin is not None %}粗利益率 {{ month.margin }}%　／　先月は {{ last_month.profit|yen }}{% else %}今月の注文はまだありません{% endif %}</div>
+  </a>
+  <a class="kpi {% if task_count %}attention{% endif %}" href="{% url 'automation:tasks' %}">
+    <div class="kpi-label"><i data-lucide="triangle-alert"></i>確認が必要な業務</div>
+    <div class="kpi-value">{{ task_count }}<span class="unit">件</span></div>
+  </a>
+</div>
+
+<section class="card-n {% if task_count %}card-attention{% endif %}" aria-labelledby="tasks-title">
+  <div class="card-head">
+    <h2 class="card-title-n" id="tasks-title"><i data-lucide="clipboard-list"></i>確認が必要な業務{% if task_count %}（{{ task_count }}件）{% endif %}</h2>
+    {% if task_count %}<a class="btn btn-light btn-sm" href="{% url 'automation:tasks' %}">すべて見る<i data-lucide="chevron-right"></i></a>{% endif %}
+  </div>
+  {% if tasks %}
+    <p class="muted mb-3">自動で進められなかった業務です。押すと、対象のお客様や注文の画面が開きます。</p>
+    <ul class="task-list">
+      {% for task in tasks %}
+        <li>
+          <a class="task-item {% if task.is_urgent %}urgent{% endif %}" href="{{ task.get_target_url }}">
+            <span class="ico"><i data-lucide="{{ task.icon }}"></i></span>
+            <span>
+              <span class="task-title d-block">{{ task.title }}</span>
+              <span class="task-text d-block">{{ task.message }}</span>
+            </span>
+            <span class="task-go d-none d-sm-inline-flex">開く<i data-lucide="chevron-right"></i></span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty"><i data-lucide="circle-check"></i>確認が必要な業務はありません。通常の業務はすべて自動で進んでいます。</div>
+  {% endif %}
+</section>
+
+<div class="row g-4">
+  <div class="col-xl-6">
+    <section class="card-n h-100 mb-0">
+      <div class="card-head">
+        <h2 class="card-title-n"><i data-lucide="workflow"></i>本日の自動処理</h2>
+        <a class="btn btn-light btn-sm" href="{% url 'automation:logs' %}">記録を見る<i data-lucide="chevron-right"></i></a>
+      </div>
+      <p class="muted mb-3">本日、人の手をかけずに完了した処理は <strong>{{ automation.total }}件</strong> です。{% if automation.pending %}（確認待ち・エラー {{ automation.pending }}件）{% endif %}</p>
+      <div class="auto-grid">
+        {% for group in automation.groups %}
+          <div class="auto-item"><i data-lucide="{{ group.icon }}"></i><span>{{ group.label }}</span><span class="n">{{ group.count }}<small>件</small></span></div>
+        {% endfor %}
+      </div>
+      <div class="note-box mt-3"><i data-lucide="info"></i><span>デモ版のため、メーカーへの発注やお客様への通知などは「疑似実行」です。外部への送信は行っていません。</span></div>
+    </section>
+  </div>
+  <div class="col-xl-6">
+    <section class="card-n h-100 mb-0">
+      <div class="card-head">
+        <h2 class="card-title-n"><i data-lucide="chart-column"></i>売上の推移（直近6ヶ月）</h2>
+        <a class="btn btn-light btn-sm" href="{% url 'analytics:index' %}">くわしく見る<i data-lucide="chevron-right"></i></a>
+      </div>
+      <div class="chart-box small"><canvas id="sales-chart" role="img" aria-label="直近6ヶ月の売上推移の棒グラフ"></canvas></div>
+      <p class="muted small mb-0 mt-2">注文日を基準にした税抜の売上です。</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ chart_data|json_script:"chart-data" }}
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+<script>
+  (function () {
+    var data = JSON.parse(document.getElementById("chart-data").textContent);
+    nagareCharts.bar("sales-chart", data.labels, [{ label: "売上", data: data.sales }], { yen: true });
+  })();
+</script>
+{% endblock %}

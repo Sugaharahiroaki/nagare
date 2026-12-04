@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}注文・配送{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">注文・配送</h1>
+    <p class="page-lead">注文の受付から配送完了までの進み具合を確認できます。</p>
+  </div>
+  <a class="btn btn-primary btn-lg" href="{% url 'orders:create' %}"><i data-lucide="clipboard-plus"></i>注文を登録</a>
+</div>
+
+<form method="get" class="search-bar" role="search">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="会社名・店舗名・注文番号で探す" aria-label="注文を探す">
+  <button type="submit" class="btn btn-primary"><i data-lucide="search"></i>探す</button>
+  {% if query %}<a class="btn btn-light" href="{% querystring q=None page=None %}">取り消す</a>{% endif %}
+</form>
+
+<div class="chips" aria-label="処理状況で絞り込む">
+  {% for value, label, count in filters %}
+    <a class="chip {% if status == value %}active{% endif %}" href="{% querystring status=value|default:None page=None %}">{{ label }}<span class="n">{{ count }}</span></a>
+  {% endfor %}
+</div>
+
+<p class="result-count">{{ total }}件{% if query %}（「{{ query }}」で検索）{% endif %}</p>
+
+{% if page.object_list %}
+<div class="card-n tight desktop-only">
+  <table class="table-n">
+    <thead>
+      <tr><th>注文番号</th><th>注文日時</th><th>会社名 ／ 店舗名</th><th>商品</th><th class="num">数量</th><th class="num">注文金額</th><th>受付経路</th><th>処理状況</th><th>配送状況</th></tr>
+    </thead>
+    <tbody>
+      {% for order in page %}
+        <tr class="row-link" data-href="{{ order.get_absolute_url }}">
+          <td class="nowrap"><a class="main-cell text-decoration-none" href="{{ order.get_absolute_url }}">{{ order.number }}</a></td>
+          <td class="nowrap">{{ order.ordered_at|date:"n/j（D）H:i" }}</td>
+          <td><span class="main-cell d-block">{{ order.store.organization.name }}</span><span class="sub-cell">{{ order.store.name }}</span></td>
+          <td>{{ order.items_summary }}</td>
+          <td class="num">{{ order.total_quantity }}</td>
+          <td class="num">{{ order.total|yen }}</td>
+          <td class="nowrap">{{ order.get_channel_display }}</td>
+          <td>{% badge order.status order.get_status_display %}</td>
+          <td class="nowrap">{{ order.shipping_label }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="mobile-only">
+  {% for order in page %}
+    <a class="m-card" href="{{ order.get_absolute_url }}">
+      <div class="m-card-head">
+        <div>
+          <div class="m-card-title">{{ order.store.organization.name }}</div>
+          <div class="muted">{{ order.store.name }}</div>
+        </div>
+        {% badge order.status order.get_status_display %}
+      </div>
+      <dl>
+        <dt>注文番号</dt><dd>{{ order.number }}</dd>
+        <dt>注文日時</dt><dd>{{ order.ordered_at|date:"n/j（D）H:i" }}　{{ order.get_channel_display }}</dd>
+        <dt>商品</dt><dd>{{ order.items_summary }}</dd>
+        <dt>注文金額</dt><dd><strong>{{ order.total|yen }}</strong></dd>
+        <dt>配送状況</dt><dd>{{ order.shipping_label }}</dd>
+      </dl>
+    </a>
+  {% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="card-n"><div class="empty"><i data-lucide="search"></i>当てはまる注文が見つかりませんでした。</div></div>
+{% endif %}
+{% endblock %}

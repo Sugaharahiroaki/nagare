@@ -1,0 +1,80 @@
+{% load static nagare %}<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}ホーム{% endblock %}｜{{ brand.service_name }} − {{ brand.client_name }}</title>
+  <link rel="icon" href="{% static brand.logo_mark %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<aside class="sidebar offcanvas-lg offcanvas-start" id="sidebar" tabindex="-1" aria-label="メニュー">
+  <div class="offcanvas-body">
+    <a class="brand" href="{% url 'home' %}">
+      <img src="{% static brand.logo_mark %}" alt="">
+      <span>
+        <span class="brand-name d-block">{{ brand.service_name }}</span>
+        <span class="brand-client d-block">{{ brand.client_name }}</span>
+      </span>
+    </a>
+    <ul class="side-nav">
+      <li><a href="{% url 'home' %}" class="{% nav_active 'home' %}"><i data-lucide="house"></i>ホーム</a></li>
+      <li><a href="{% url 'customers:list' %}" class="{% nav_active 'customers' %}"><i data-lucide="users"></i>お客様管理</a></li>
+      <li><a href="{% url 'orders:list' %}" class="{% nav_active 'orders' %}"><i data-lucide="truck"></i>注文・配送</a></li>
+      <li><a href="{% url 'billing:list' %}" class="{% nav_active 'billing' %}"><i data-lucide="receipt"></i>請求・入金</a></li>
+      <li><a href="{% url 'sales:list' %}" class="{% nav_active 'sales' %}"><i data-lucide="handshake"></i>営業管理</a></li>
+      <li><a href="{% url 'analytics:index' %}" class="{% nav_active 'analytics' %}"><i data-lucide="chart-column"></i>売上・経営分析</a></li>
+    </ul>
+    <div class="side-label">そのほか</div>
+    <ul class="side-nav sub">
+      <li><a href="{% url 'automation:tasks' %}" class="{% if request.resolver_match.url_name == 'tasks' %}active{% endif %}"><i data-lucide="clipboard-list"></i>確認が必要な業務{% if pending_task_count %}<span class="nav-count">{{ pending_task_count }}</span>{% endif %}</a></li>
+      <li><a href="{% url 'automation:index' %}" class="{% if request.resolver_match.namespace == 'automation' and request.resolver_match.url_name != 'tasks' %}active{% endif %}"><i data-lucide="workflow"></i>自動化の状況</a></li>
+      <li><a href="{% url 'settings' %}" class="{% nav_active 'settings' 'products' %}"><i data-lucide="settings"></i>設定</a></li>
+      <li><a href="{% url 'audit:list' %}" class="{% nav_active 'audit' %}"><i data-lucide="history"></i>操作履歴</a></li>
+      <li>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+          <button type="submit"><i data-lucide="log-out"></i>ログアウト</button>
+        </form>
+      </li>
+    </ul>
+    <div class="side-foot">Powered by {{ brand.vendor_name }}</div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <button class="icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar">
+      <i data-lucide="menu"></i><span>メニュー</span>
+    </button>
+    <div class="topbar-title d-none d-md-block">{{ brand.service_name }} − {{ brand.client_name }}</div>
+    {% if demo_mode %}<span class="demo-badge"><i data-lucide="flask-conical"></i>デモ版</span>{% endif %}
+    <div class="ms-auto d-flex align-items-center gap-3">
+      <span class="topbar-date">{{ today|date:"Y年n月j日（D）" }}</span>
+      <a class="icon-btn" href="{% url 'automation:tasks' %}" aria-label="確認が必要な業務 {{ pending_task_count|default:0 }}件">
+        <i data-lucide="bell"></i>{% if pending_task_count %}<span class="dot">{{ pending_task_count }}</span>{% endif %}
+      </a>
+      <span class="user-chip"><i data-lucide="circle-user-round"></i><span>{{ user_display_name }} 様</span></span>
+    </div>
+  </header>
+
+  <main class="content">
+    {% include "partials/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="page-foot">
+    Powered by {{ brand.vendor_name }}{% if demo_mode %}　｜　この画面はデモ版です。外部への発注・送信・請求は行われません。{% endif %}
+  </footer>
+</div>
+
+<script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'vendor/lucide.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

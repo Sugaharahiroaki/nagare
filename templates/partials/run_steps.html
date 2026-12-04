@@ -1,0 +1,23 @@
+{% load nagare %}
+<div class="run-block">
+  <div class="run-head">
+    <i data-lucide="{{ run.flow.icon }}"></i>{{ run.flow.name }}
+    {% badge run.result run.get_result_display %}
+    {% if run.is_demo %}<span class="status status-muted">デモ実行</span>{% endif %}
+    <span class="time">{{ run.executed_at|date:"n/j H:i" }}</span>
+  </div>
+  <ul class="run-steps">
+    {% for step in run.steps %}
+      <li class="{{ step.status }}">
+        <span class="mark"><i data-lucide="{% if step.status == 'pending' %}triangle-alert{% elif step.status == 'error' %}x{% else %}check{% endif %}"></i></span>
+        <div>
+          <div class="label">{{ step.label }}</div>
+          {% if step.detail %}<div class="detail">{{ step.detail }}</div>{% endif %}
+        </div>
+        {% if step.status == "demo" %}{% badge "demo" "疑似実行" %}{% else %}{% badge step.status step.status|step_label %}{% endif %}
+      </li>
+    {% empty %}
+      <li class="done"><span class="mark"><i data-lucide="check"></i></span><div><div class="label">{{ run.message }}</div></div><span></span></li>
+    {% endfor %}
+  </ul>
+</div>

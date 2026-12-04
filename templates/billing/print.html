@@ -1,0 +1,102 @@
+{% load static nagare %}<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>請求書 {{ invoice.number }}（デモ）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #F4F6F5; color: #25332E; font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 14px; line-height: 1.7; }
+    .bar { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 14px; background: #fff; border-bottom: 1px solid #E2E8E4; }
+    .bar button, .bar a { min-height: 48px; padding: 8px 22px; border-radius: 12px; border: 1px solid #234B42; background: #234B42; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+    .bar a { background: #fff; color: #234B42; }
+    .sheet { position: relative; width: 210mm; max-width: 100%; min-height: 297mm; margin: 20px auto; padding: 18mm 16mm; background: #fff; border: 1px solid #E2E8E4; overflow: hidden; }
+    .demo-banner { border: 2px solid #DC2626; color: #B01E1E; text-align: center; font-weight: 700; font-size: 15px; padding: 6px; margin-bottom: 14px; letter-spacing: .05em; }
+    .watermark { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 150px; font-weight: 800; color: rgba(220, 38, 38, .08); transform: rotate(-28deg); letter-spacing: .1em; }
+    h1 { text-align: center; font-size: 26px; letter-spacing: .4em; margin: 0 0 18px; }
+    .head { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
+    .to { font-size: 19px; font-weight: 700; border-bottom: 2px solid #25332E; padding-bottom: 4px; margin-bottom: 8px; }
+    .from { text-align: right; font-size: 13px; }
+    .from strong { font-size: 16px; }
+    .amount { display: flex; justify-content: space-between; align-items: baseline; border: 2px solid #25332E; padding: 10px 16px; margin: 12px 0 18px; }
+    .amount b { font-size: 26px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #E7EFEB; text-align: left; padding: 7px 8px; border: 1px solid #C9D3CE; font-size: 13px; }
+    td { padding: 7px 8px; border: 1px solid #C9D3CE; vertical-align: top; }
+    .num { text-align: right; white-space: nowrap; }
+    .sum { width: 46%; margin: 14px 0 0 auto; }
+    .sum td:first-child { background: #F4F6F5; }
+    .foot { margin-top: 20px; font-size: 13px; }
+    @media print {
+      body { background: #fff; }
+      .bar { display: none; }
+      .sheet { margin: 0; border: 0; width: auto; min-height: auto; padding: 0; }
+      @page { size: A4; margin: 15mm; }
+    }
+  </style>
+</head>
+<body>
+<div class="bar">
+  <button type="button" onclick="window.print()">印刷する</button>
+  <a href="{% url 'billing:detail' invoice.pk %}">請求の画面に戻る</a>
+</div>
+<div class="sheet">
+  <div class="watermark">DEMO</div>
+  <div class="demo-banner">DEMO・正式な請求書ではありません</div>
+  <h1>請求書</h1>
+  <div class="head">
+    <div style="flex:1">
+      <div class="to">{{ invoice.organization.billing_display }} 御中</div>
+      {% if invoice.organization.postal_code %}<div>〒{{ invoice.organization.postal_code }}</div>{% endif %}
+      <div>{{ invoice.organization.full_address }}</div>
+      <p style="margin-top:12px">下記のとおりご請求申し上げます。</p>
+    </div>
+    <div class="from">
+      <div>請求番号：{{ invoice.number }}</div>
+      <div>請求日：{% if invoice.issue_date %}{{ invoice.issue_date|date:"Y年n月j日" }}{% else %}（未発行）{% endif %}</div>
+      <div style="margin-top:10px"><strong>{{ brand.client_name }}</strong></div>
+      <div>〒{{ brand.client_postal_code }}</div>
+      <div>{{ brand.client_address }}</div>
+      <div>電話 {{ brand.client_phone }}</div>
+    </div>
+  </div>
+
+  <div class="amount"><span>ご請求金額（税込）</span><b>{{ invoice.total|yen }}</b></div>
+  <div style="margin-bottom:10px">対象期間：{{ invoice.period_start|date:"Y年n月j日" }}〜{{ invoice.period_end|date:"Y年n月j日" }}　／　お支払期限：{{ invoice.due_date|date:"Y年n月j日"|dash }}</div>
+
+  <table>
+    <thead><tr><th style="width:14%">注文日</th><th style="width:20%">店舗</th><th>商品</th><th class="num" style="width:9%">数量</th><th class="num" style="width:13%">単価</th><th class="num" style="width:15%">金額（税抜）</th></tr></thead>
+    <tbody>
+      {% for item in items %}
+        {% for line in item.order.items.all %}
+          <tr>
+            <td>{{ item.order.ordered_at|date:"Y/m/d" }}</td>
+            <td>{{ item.store.name }}</td>
+            <td>{{ line.product.name }}</td>
+            <td class="num">{{ line.quantity }}{{ line.product.unit }}</td>
+            <td class="num">{{ line.unit_price|yen }}</td>
+            <td class="num">{{ line.amount|yen }}</td>
+          </tr>
+        {% endfor %}
+      {% empty %}
+        <tr><td colspan="6">請求対象の注文がありません。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="sum">
+    <tr><td>小計（税抜）</td><td class="num">{{ invoice.subtotal|yen }}</td></tr>
+    <tr><td>消費税</td><td class="num">{{ invoice.tax|yen }}</td></tr>
+    <tr><td><strong>合計（税込）</strong></td><td class="num"><strong>{{ invoice.total|yen }}</strong></td></tr>
+    {% if invoice.paid_amount %}<tr><td>入金済み</td><td class="num">{{ invoice.paid_amount|yen }}</td></tr>
+    <tr><td>お支払い残高</td><td class="num">{{ invoice.balance|yen }}</td></tr>{% endif %}
+  </table>
+
+  <div class="foot">
+    <div><strong>お振込先</strong>　{{ brand.client_bank_info }}</div>
+    <div style="margin-top:8px; color:#64748B">※ この書類は {{ brand.service_name }} デモ版が作成した見本です。金額・商品・取引先はすべて架空のデータで、請求の効力はありません。</div>
+  </div>
+</div>
+</body>
+</html>

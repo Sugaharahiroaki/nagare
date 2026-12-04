@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}営業状況：{{ store.display_name }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'sales:list' %}"><i data-lucide="chevron-left"></i>営業管理に戻る</a>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">営業状況の変更</h1>
+    <p class="page-lead d-flex flex-wrap align-items-center gap-2"><a class="fw-bold" href="{{ store.get_absolute_url }}">{{ store.display_name }}</a>{% badge store.status store.get_status_display %}</p>
+  </div>
+</div>
+
+{% if form.errors %}<div class="alert alert-danger" role="alert"><i data-lucide="circle-x"></i><div>入力内容を確認してください。</div></div>{% endif %}
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-section">
+        <div class="form-section-head"><i data-lucide="handshake"></i>商談の進み具合</div>
+        <div class="form-section-body">
+          <div class="row g-3">
+            {% field form.sales_stage hint="「お試し導入」「正式導入」に進めると、お客様の利用状況も自動で切り替わります。" %}
+            {% field form.next_action_on hint="この日を過ぎると、ホーム画面でお知らせします。" %}
+            {% field form.first_inquiry_on %}
+            {% field form.last_contact_on %}
+            {% field form.trial_start col="col-md-4" %}
+            {% field form.trial_end col="col-md-4" %}
+            {% field form.installed_on col="col-md-4" %}
+            {% field form.referral_source col="col-12" %}
+            {% field form.sales_memo col="col-12" %}
+          </div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="check"></i>保存する</button>
+        <a class="btn btn-light" href="{% url 'sales:list' %}">やめる</a>
+      </div>
+    </form>
+  </div>
+  <div class="col-xl-5">
+    <section class="card-n">
+      <div class="card-head">
+        <h2 class="card-title-n"><i data-lucide="messages-square"></i>最近の対応</h2>
+        <a class="btn btn-light btn-sm" href="{{ store.get_absolute_url }}#tab-activities"><i data-lucide="pencil"></i>対応を記録</a>
+      </div>
+      {% for activity in activities %}
+        <div class="py-2 border-bottom">
+          <div class="d-flex flex-wrap gap-2 align-items-center"><strong>{{ activity.activity_date|date:"Y年n月j日" }}</strong><span class="status status-muted">{{ activity.get_kind_display }}</span></div>
+          <div>{{ activity.summary|linebreaksbr }}</div>
+        </div>
+      {% empty %}
+        <p class="muted mb-0">対応の記録はまだありません。</p>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

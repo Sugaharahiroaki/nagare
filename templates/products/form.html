@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}{% if product %}{{ product.name }}{% else %}商品の登録{% endif %}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'products:list' %}"><i data-lucide="chevron-left"></i>商品一覧に戻る</a>
+<div class="page-head"><h1 class="page-title">{% if product %}商品の変更{% else %}商品の登録{% endif %}</h1></div>
+
+{% if form.errors %}<div class="alert alert-danger" role="alert"><i data-lucide="circle-x"></i><div>入力内容を確認してください。</div></div>{% endif %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="form-section">
+    <div class="form-section-head"><i data-lucide="package"></i>商品の情報</div>
+    <div class="form-section-body">
+      <div class="row g-3">
+        {% field form.code col="col-md-4" %}
+        {% field form.name col="col-md-8" %}
+        {% field form.category col="col-md-4" %}
+        {% field form.unit col="col-md-4" hint="例：箱、台、本" %}
+        {% field form.maker col="col-md-4" %}
+        {% field form.list_price col="col-md-4" %}
+        {% field form.cost_price col="col-md-4" %}
+        {% field form.tax_rate col="col-md-4" %}
+        {% field form.note col="col-12" %}
+        {% field form.is_active col="col-12" %}
+      </div>
+    </div>
+  </div>
+  <div class="form-actions mb-4">
+    <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="check"></i>保存する</button>
+    <a class="btn btn-light" href="{% url 'products:list' %}">やめる</a>
+  </div>
+</form>
+
+{% if product %}
+<div class="card-n">
+  <h2 class="card-title-n"><i data-lucide="tags"></i>お客様ごとの特別価格</h2>
+  <p class="muted">設定すると、そのお客様の注文では自動でこの価格が使われます。店舗別の価格が、法人別の価格より優先されます。</p>
+  {% if special_prices %}
+  <div class="table-responsive mb-3">
+    <table class="table-n">
+      <thead><tr><th>対象</th><th>種類</th><th class="num">特別価格（税抜）</th><th></th></tr></thead>
+      <tbody>
+        {% for price in special_prices %}
+          <tr>
+            <td class="main-cell">{% if price.store %}{{ price.store.display_name }}{% else %}{{ price.organization.name }}（全店舗）{% endif %}</td>
+            <td>{% badge "on" price.scope_label %}</td>
+            <td class="num">{{ price.price|yen }}</td>
+            <td class="num">
+              <form method="post" action="{% url 'products:price_delete' product.pk price.pk %}" data-confirm="この特別価格を削除します。よろしいですか？">{% csrf_token %}
+                <button type="submit" class="btn btn-light btn-sm"><i data-lucide="trash-2"></i>削除</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  <form method="post" action="{% url 'products:price_add' product.pk %}">
+    {% csrf_token %}
+    <div class="row g-3 align-items-end">
+      {% field price_form.organization col="col-md-4" %}
+      {% field price_form.store col="col-md-4" %}
+      {% field price_form.price col="col-md-2" %}
+      <div class="col-md-2"><button type="submit" class="btn btn-outline-primary w-100"><i data-lucide="plus"></i>追加</button></div>
+    </div>
+    <p class="form-hint">法人か店舗の、どちらか一方を選んでください。</p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

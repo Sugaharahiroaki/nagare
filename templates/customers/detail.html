@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}{{ store.display_name }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'customers:list' %}"><i data-lucide="chevron-left"></i>お客様一覧に戻る</a>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ organization.name }}　<span class="fw-normal">{{ store.name }}</span></h1>
+    <p class="page-lead d-flex flex-wrap align-items-center gap-2">
+      {% badge store.status store.get_status_display %}
+      {% if store.is_deleted %}<span class="status status-muted"><i data-lucide="archive"></i>一覧から削除済み</span>{% endif %}
+      <span>顧客番号 {{ organization.code }}　／　店舗番号 {{ store.code }}</span>
+    </p>
+  </div>
+  {% if not store.is_deleted %}
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{% url 'orders:create' %}?store={{ store.pk }}"><i data-lucide="clipboard-plus"></i>注文を登録</a>
+    <a class="btn btn-outline-primary" href="{% url 'customers:edit' store.pk %}"><i data-lucide="pencil"></i>情報を変更</a>
+  </div>
+  {% endif %}
+</div>
+
+{% for note in open_notes %}
+  <div class="alert alert-warning" role="alert"><i data-lucide="{{ note.icon }}"></i>
+    <div><strong>{{ note.get_kind_display }}</strong>　{{ note.message }}
+      {% if note.order_id %}<a class="fw-bold" href="{{ note.get_target_url }}">注文を開く</a>{% elif note.invoice_id %}<a class="fw-bold" href="{{ note.get_target_url }}">請求を開く</a>{% endif %}</div>
+  </div>
+{% endfor %}
+{% if missing and not open_notes %}
+  <div class="alert alert-warning" role="alert"><i data-lucide="triangle-alert"></i>
+    <div><strong>未登録の情報があります：</strong>{{ missing|join:"、" }}　<a class="fw-bold" href="{% url 'customers:edit' store.pk %}">登録する</a></div>
+  </div>
+{% endif %}
+
+<div class="kpi-grid">
+  <div class="kpi"><div class="kpi-label"><i data-lucide="clipboard-list"></i>これまでの注文</div><div class="kpi-value">{{ order_totals.n }}<span class="unit">件</span></div></div>
+  <div class="kpi"><div class="kpi-label"><i data-lucide="banknote"></i>購入金額の合計（税抜）</div><div class="kpi-value">{{ order_totals.amount|default:0|num }}<span class="unit">円</span></div></div>
+  <div class="kpi"><div class="kpi-label"><i data-lucide="calendar"></i>最終注文日</div><div class="kpi-value" style="font-size:1.7rem">{{ order_totals.last|date:"Y年n月j日"|dash }}</div></div>
+</div>
+
+<ul class="nav tabs-n" role="tablist">
+  <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-basic" type="button" role="tab"><i data-lucide="user-round"></i>基本情報</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-install" type="button" role="tab"><i data-lucide="package"></i>導入情報</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-orders" type="button" role="tab"><i data-lucide="truck"></i>注文履歴</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-billing" type="button" role="tab"><i data-lucide="receipt"></i>請求・入金</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-activities" type="button" role="tab"><i data-lucide="messages-square"></i>対応履歴</button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-automation" type="button" role="tab"><i data-lucide="workflow"></i>自動化設定</button></li>
+</ul>
+
+<div class="tab-content">
+  <!-- 基本情報 -->
+  <div class="tab-pane fade show active" id="tab-basic" role="tabpanel">
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="card-n h-100 mb-0">
+          <h2 class="card-title-n"><i data-lucide="building-2"></i>法人・店舗</h2>
+          <dl class="dl-n">
+            <dt>法人名・屋号</dt><dd>{{ organization.name }}{% if organization.name_kana %}<span class="muted small d-block">{{ organization.name_kana }}</span>{% endif %}</dd>
+            <dt>店舗名</dt><dd>{{ store.name }}</dd>
+            <dt>代表者名</dt><dd>{{ organization.representative|dash }}</dd>
+            <dt>担当者名</dt><dd>{{ store.contact_name|dash }}</dd>
+            <dt>電話番号</dt><dd>{{ store.phone|default:organization.phone|dash }}</dd>
+            <dt>携帯電話番号</dt><dd>{{ organization.mobile|dash }}</dd>
+            <dt>メールアドレス</dt><dd>{{ organization.email|dash }}</dd>
+            <dt>紹介元</dt><dd>{{ organization.referral_source|dash }}{% if organization.is_tomoni_referral %} <span class="status status-info">{{ brand.vendor_name }}紹介</span>{% endif %}</dd>
+            <dt>備考</dt><dd>{{ store.note|default:organization.note|linebreaksbr|dash }}</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card-n mb-4">
+          <h2 class="card-title-n"><i data-lucide="map-pin"></i>所在地・配送先</h2>
+          <dl class="dl-n">
+            <dt>法人所在地</dt><dd>{% if organization.full_address %}{% if organization.postal_code %}〒{{ organization.postal_code }}<br>{% endif %}{{ organization.full_address }}{% else %}—{% endif %}</dd>
+            <dt>配送先</dt><dd>{% if store.delivery_full_address %}{% if store.delivery_parts.postal_code %}〒{{ store.delivery_parts.postal_code }}<br>{% endif %}{{ store.delivery_full_address }}{% if store.same_as_organization %}<span class="muted small d-block">（法人所在地と同じ）</span>{% endif %}{% else %}<span class="status status-warn"><i data-lucide="triangle-alert"></i>未登録</span>{% endif %}</dd>
+            <dt>配送先担当者</dt><dd>{{ store.delivery_contact_display|dash }}</dd>
+            <dt>配送先電話番号</dt><dd>{{ store.delivery_phone_display|dash }}</dd>
+          </dl>
+        </div>
+        <div class="card-n mb-0">
+          <h2 class="card-title-n"><i data-lucide="handshake"></i>取引条件</h2>
+          <dl class="dl-n">
+            <dt>請求先</dt><dd>{{ organization.billing_display }}</dd>
+            <dt>締め日</dt><dd>{% if terms.closing_day %}{{ terms.get_closing_day_display }}{% else %}<span class="status status-warn"><i data-lucide="triangle-alert"></i>未設定</span>{% endif %}</dd>
+            <dt>支払期限</dt><dd>{% if terms.payment_due %}{{ terms.get_payment_due_display }}{% else %}<span class="status status-warn"><i data-lucide="triangle-alert"></i>未設定</span>{% endif %}</dd>
+            <dt>支払方法</dt><dd>{% if terms.payment_method %}{{ terms.get_payment_method_display }}{% else %}<span class="status status-warn"><i data-lucide="triangle-alert"></i>未設定</span>{% endif %}</dd>
+            <dt>送料条件</dt><dd>{% if terms.shipping_terms %}{{ terms.get_shipping_terms_display }}{% else %}—{% endif %}</dd>
+            <dt>販売価格</dt><dd>
+              {% if special_prices %}
+                {% for price in special_prices %}<div>{{ price.product.name }}：<strong>{{ price.price|yen }}</strong> <span class="status status-info">{{ price.scope_label }}価格</span></div>{% endfor %}
+                <span class="muted small">そのほかの商品は標準価格です。</span>
+              {% else %}標準価格{% endif %}
+            </dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+    {% if siblings %}
+      <div class="card-n mt-4">
+        <h2 class="card-title-n"><i data-lucide="store"></i>同じ法人のほかの店舗（{{ siblings|length }}店舗）</h2>
+        <div class="d-flex flex-wrap gap-2">
+          {% for sibling in siblings %}<a class="chip" href="{{ sibling.get_absolute_url }}">{{ sibling.name }} {% badge sibling.status sibling.get_status_display %}</a>{% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    {% if not store.is_deleted %}
+    <div class="d-flex flex-wrap gap-2 mt-4">
+      <a class="btn btn-light" href="{% url 'customers:create' %}?organization={{ organization.pk }}"><i data-lucide="plus"></i>この法人に店舗を追加</a>
+      {% if store.status != "paused" %}
+      <form method="post" action="{% url 'customers:deactivate' store.pk %}" data-confirm="このお客様を「休止中」にします。データは残り、あとで元に戻せます。よろしいですか？">
+        {% csrf_token %}<input type="hidden" name="action" value="pause">
+        <button type="submit" class="btn btn-light"><i data-lucide="circle-pause"></i>利用を休止にする</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'customers:deactivate' store.pk %}" data-confirm="このお客様を一覧から外します。過去の注文・請求の記録は消えません。よろしいですか？">
+        {% csrf_token %}<input type="hidden" name="action" value="delete">
+        <button type="submit" class="btn btn-outline-danger"><i data-lucide="archive"></i>一覧から削除する</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- 導入情報 -->
+  <div class="tab-pane fade" id="tab-install" role="tabpanel">
+    <div class="card-n">
+      <h2 class="card-title-n"><i data-lucide="package"></i>{{ brand.main_product_name }}導入情報</h2>
+      <dl class="dl-n">
+        <dt>導入状況</dt><dd>{% badge store.status store.get_status_display %}</dd>
+        <dt>導入日</dt><dd>{{ installation.installed_on|date:"Y年n月j日"|dash }}</dd>
+        <dt>お試し期間</dt><dd>{% if installation.trial_start or installation.trial_end %}{{ installation.trial_start|date:"Y年n月j日"|dash }} 〜 {{ installation.trial_end|date:"Y年n月j日"|dash }}{% else %}—{% endif %}</dd>
+        <dt>フライヤー台数</dt><dd>{% if installation.fryer_count is not None %}{{ installation.fryer_count }}台{% else %}—{% endif %}</dd>
+        <dt>フライヤー油量</dt><dd>{% if installation.fryer_oil_liters is not None %}{{ installation.fryer_oil_liters }} L{% else %}—{% endif %}</dd>
+        <dt>導入商品</dt><dd>{{ installation.product.name|dash }}</dd>
+        <dt>フィルター種類</dt><dd>{{ installation.filter_product.name|dash }}</dd>
+        <dt>1ヶ月の想定使用量</dt><dd>{{ installation.monthly_usage|dash }}</dd>
+        <dt>想定再注文周期</dt><dd>{% if installation.reorder_cycle_days %}{{ installation.reorder_cycle_days }}日ごと{% else %}—{% endif %}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <!-- 注文履歴 -->
+  <div class="tab-pane fade" id="tab-orders" role="tabpanel">
+    {% if orders %}
+    <div class="card-n tight">
+      <div class="table-responsive">
+        <table class="table-n">
+          <thead><tr><th>注文番号</th><th>注文日</th><th>商品</th><th class="num">金額（税込）</th><th>処理状況</th></tr></thead>
+          <tbody>
+            {% for order in orders %}
+              <tr class="row-link" data-href="{{ order.get_absolute_url }}">
+                <td class="nowrap"><a class="main-cell text-decoration-none" href="{{ order.get_absolute_url }}">{{ order.number }}</a></td>
+                <td class="nowrap">{{ order.ordered_at|date:"Y/m/d" }}</td>
+                <td>{{ order.items_summary }}</td>
+                <td class="num">{{ order.total|yen }}</td>
+                <td>{% badge order.status order.get_status_display %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+      <div class="card-n"><div class="empty"><i data-lucide="clipboard-list"></i>まだ注文はありません。</div></div>
+    {% endif %}
+  </div>
+
+  <!-- 請求・入金 -->
+  <div class="tab-pane fade" id="tab-billing" role="tabpanel">
+    <p class="muted">請求は法人（{{ organization.billing_display }}）ごとにまとめています。</p>
+    {% if invoices %}
+    <div class="card-n tight">
+      <div class="table-responsive">
+        <table class="table-n">
+          <thead><tr><th>請求番号</th><th>対象期間</th><th class="num">請求金額</th><th class="num">未入金残高</th><th>支払期限</th><th>請求状況</th></tr></thead>
+          <tbody>
+            {% for invoice in invoices %}
+              <tr class="row-link" data-href="{{ invoice.get_absolute_url }}">
+                <td class="nowrap"><a class="main-cell text-decoration-none" href="{{ invoice.get_absolute_url }}">{{ invoice.number }}</a></td>
+                <td class="nowrap">{{ invoice.period_start|date:"Y/m/d" }}〜{{ invoice.period_end|date:"m/d" }}</td>
+                <td class="num">{{ invoice.total|yen }}</td>
+                <td class="num">{{ invoice.balance|yen }}</td>
+                <td class="nowrap">{{ invoice.due_date|date:"Y/m/d"|dash }}</td>
+                <td>{% badge invoice.status invoice.get_status_display %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+      <div class="card-n"><div class="empty"><i data-lucide="receipt"></i>まだ請求はありません。</div></div>
+    {% endif %}
+  </div>
+
+  <!-- 対応履歴 -->
+  <div class="tab-pane fade" id="tab-activities" role="tabpanel">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        {% if not store.is_deleted %}
+        <div class="card-n">
+          <h2 class="card-title-n"><i data-lucide="pencil"></i>対応を記録する</h2>
+          <form method="post" action="{% url 'customers:activity_add' store.pk %}">
+            {% csrf_token %}
+            <div class="row g-3">
+              {% field activity_form.activity_date col="col-6" %}
+              {% field activity_form.kind col="col-6" %}
+              {% field activity_form.summary col="col-12" %}
+              {% field activity_form.staff col="col-12" %}
+              <div class="col-12"><button type="submit" class="btn btn-primary"><i data-lucide="check"></i>記録する</button></div>
+            </div>
+          </form>
+        </div>
+        {% endif %}
+        <div class="card-n">
+          <h2 class="card-title-n"><i data-lucide="calendar-clock"></i>フォロー予定</h2>
+          {% for task in follow_ups %}
+            <div class="d-flex align-items-center gap-3 py-2 border-bottom">
+              <div class="flex-grow-1">
+                <div class="fw-bold">{{ task.title }}</div>
+                <div class="muted small">{{ task.due_date|date:"Y年n月j日" }}　{{ task.get_kind_display }}</div>
+              </div>
+              {% if task.is_done %}{% badge "done" "完了" %}{% else %}
+                <form method="post" action="{% url 'sales:follow_up_done' task.pk %}">{% csrf_token %}
+                  <input type="hidden" name="next" value="{{ store.get_absolute_url }}#tab-activities">
+                  <button type="submit" class="btn btn-light btn-sm"><i data-lucide="check"></i>完了にする</button>
+                </form>
+              {% endif %}
+            </div>
+          {% empty %}
+            <p class="muted mb-0">フォロー予定はありません。</p>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="card-n">
+          <h2 class="card-title-n"><i data-lucide="messages-square"></i>これまでの対応</h2>
+          {% for activity in activities %}
+            <div class="py-3 border-bottom">
+              <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+                <strong>{{ activity.activity_date|date:"Y年n月j日" }}</strong>
+                <span class="status status-muted">{{ activity.get_kind_display }}</span>
+                {% if activity.staff %}<span class="muted small">対応：{{ activity.staff }}</span>{% endif %}
+              </div>
+              <div>{{ activity.summary|linebreaksbr }}</div>
+            </div>
+          {% empty %}
+            <p class="muted mb-0">対応の記録はまだありません。</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自動化設定 -->
+  <div class="tab-pane fade" id="tab-automation" role="tabpanel">
+    <div class="card-n">
+      <h2 class="card-title-n"><i data-lucide="workflow"></i>この店舗の自動化設定</h2>
+      <p class="muted">すべてのお客様に共通の仕組みで処理しています。この店舗だけ自動処理から外したい場合は、ここで切り替えます。</p>
+      {% for setting in automation_settings %}
+        <div class="d-flex flex-wrap align-items-center gap-3 py-3 border-bottom">
+          <i data-lucide="{{ setting.flow.icon }}"></i>
+          <div class="flex-grow-1">
+            <div class="fw-bold">{{ setting.flow.name }}</div>
+            <div class="muted small">{{ setting.flow.description }}</div>
+          </div>
+          {% if not setting.flow.is_enabled %}{% badge "off" "全体で停止中" %}
+          {% elif setting.is_enabled %}{% badge "on" "自動処理の対象" %}{% else %}{% badge "off" "対象外" %}{% endif %}
+          {% if not store.is_deleted %}
+          <form method="post" action="{% url 'customers:automation_toggle' store.pk setting.pk %}">{% csrf_token %}
+            <button type="submit" class="btn btn-light btn-sm">{% if setting.is_enabled %}対象から外す{% else %}対象にする{% endif %}</button>
+          </form>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="muted mb-0">自動化設定はありません。</p>
+      {% endfor %}
+    </div>
+    <div class="card-n">
+      <h2 class="card-title-n"><i data-lucide="history"></i>最近の自動処理</h2>
+      {% for run in runs %}
+        <div class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
+          <span class="muted nowrap small" style="min-width: 7.5em">{{ run.executed_at|date:"Y/m/d H:i" }}</span>
+          {% badge run.result run.get_result_display %}
+          <span class="fw-bold">{{ run.flow.name }}</span>
+          <span class="flex-grow-1">{{ run.message }}</span>
+        </div>
+      {% empty %}
+        <p class="muted mb-0">自動処理の記録はまだありません。</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

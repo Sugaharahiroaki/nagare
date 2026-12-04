@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}請求・入金{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">請求・入金</h1>
+    <p class="page-lead">請求は法人ごとに、複数店舗の注文をまとめて作成しています。</p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <a class="kpi" href="{% url 'billing:list' %}">
+    <div class="kpi-label"><i data-lucide="wallet"></i>未入金の残高</div>
+    <div class="kpi-value">{{ unpaid.total|default:0|num }}<span class="unit">円</span></div>
+    <div class="kpi-sub">{{ unpaid.n }}件の請求</div>
+  </a>
+  <a class="kpi {% if overdue.n %}attention{% endif %}" href="{% url 'billing:list' %}?status=overdue">
+    <div class="kpi-label"><i data-lucide="circle-alert"></i>支払期限を過ぎた請求</div>
+    <div class="kpi-value">{{ overdue.n }}<span class="unit">件</span></div>
+    <div class="kpi-sub">{{ overdue.total|default:0|yen }}</div>
+  </a>
+  <a class="kpi" href="{% url 'billing:list' %}?status=draft">
+    <div class="kpi-label"><i data-lucide="file"></i>これから発行する請求</div>
+    <div class="kpi-value">{{ draft.n }}<span class="unit">件</span></div>
+    <div class="kpi-sub">{{ draft.total|default:0|yen }}（集計中）</div>
+  </a>
+</div>
+
+<form method="get" class="search-bar" role="search">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="請求先・請求番号で探す" aria-label="請求を探す">
+  <button type="submit" class="btn btn-primary"><i data-lucide="search"></i>探す</button>
+  {% if query %}<a class="btn btn-light" href="{% querystring q=None page=None %}">取り消す</a>{% endif %}
+</form>
+
+<div class="chips" aria-label="請求状況で絞り込む">
+  {% for value, label, count in filters %}
+    <a class="chip {% if status == value %}active{% endif %}" href="{% querystring status=value|default:None page=None %}">{{ label }}<span class="n">{{ count }}</span></a>
+  {% endfor %}
+</div>
+
+<p class="result-count">{{ total }}件</p>
+
+{% if page.object_list %}
+<div class="card-n tight desktop-only">
+  <table class="table-n">
+    <thead><tr><th>請求番号</th><th>請求先</th><th>対象期間</th><th class="num">請求金額</th><th>請求日</th><th>支払期限</th><th class="num">入金済み</th><th class="num">未入金残高</th><th>請求状況</th></tr></thead>
+    <tbody>
+      {% for invoice in page %}
+        <tr class="row-link" data-href="{{ invoice.get_absolute_url }}">
+          <td class="nowrap"><a class="main-cell text-decoration-none" href="{{ invoice.get_absolute_url }}">{{ invoice.number }}</a></td>
+          <td><span class="main-cell">{{ invoice.organization.billing_display }}</span><span class="sub-cell d-block">注文 {{ invoice.item_count }}件</span></td>
+          <td class="nowrap">{{ invoice.period_start|date:"Y/m/d" }}〜{{ invoice.period_end|date:"m/d" }}</td>
+          <td class="num">{{ invoice.total|yen }}</td>
+          <td class="nowrap">{{ invoice.issue_date|date:"Y/m/d"|dash }}</td>
+          <td class="nowrap">{{ invoice.due_date|date:"Y/m/d"|dash }}</td>
+          <td class="num">{{ invoice.paid_amount|yen }}</td>
+          <td class="num">{% if invoice.status == "draft" %}—{% else %}<strong>{{ invoice.balance|yen }}</strong>{% endif %}</td>
+          <td>{% badge invoice.status invoice.get_status_display %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="mobile-only">
+  {% for invoice in page %}
+    <a class="m-card" href="{{ invoice.get_absolute_url }}">
+      <div class="m-card-head"><div class="m-card-title">{{ invoice.organization.billing_display }}</div>{% badge invoice.status invoice.get_status_display %}</div>
+      <dl>
+        <dt>請求番号</dt><dd>{{ invoice.number }}</dd>
+        <dt>対象期間</dt><dd>{{ invoice.period_start|date:"Y/m/d" }}〜{{ invoice.period_end|date:"m/d" }}</dd>
+        <dt>請求金額</dt><dd><strong>{{ invoice.total|yen }}</strong></dd>
+        <dt>支払期限</dt><dd>{{ invoice.due_date|date:"Y/m/d"|dash }}</dd>
+        <dt>未入金残高</dt><dd>{% if invoice.status == "draft" %}—{% else %}{{ invoice.balance|yen }}{% endif %}</dd>
+      </dl>
+    </a>
+  {% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+{% else %}
+<div class="card-n"><div class="empty"><i data-lucide="search"></i>当てはまる請求が見つかりませんでした。</div></div>
+{% endif %}
+{% endblock %}

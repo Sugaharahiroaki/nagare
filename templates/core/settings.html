@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static nagare %}
+{% block title %}設定{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">設定</h1>
+    <p class="page-lead">商品や自動化の設定、表示している会社情報を確認できます。</p>
+  </div>
+</div>
+
+<div class="quick-grid three">
+  <a class="quick-btn" href="{% url 'products:list' %}"><span class="ico"><i data-lucide="package"></i></span><span>商品管理<span class="d-block muted fw-normal small">有効な商品 {{ product_count }}種類</span></span></a>
+  <a class="quick-btn" href="{% url 'automation:index' %}"><span class="ico"><i data-lucide="workflow"></i></span><span>自動化の状況<span class="d-block muted fw-normal small">動いている仕組み {{ flow_count }}種類</span></span></a>
+  <a class="quick-btn" href="{% url 'audit:list' %}"><span class="ico"><i data-lucide="history"></i></span><span>操作履歴<span class="d-block muted fw-normal small">登録・変更の記録</span></span></a>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-6">
+    <section class="card-n h-100 mb-0">
+      <h2 class="card-title-n"><i data-lucide="building-2"></i>表示している会社情報</h2>
+      <dl class="dl-n">
+        <dt>サービス名</dt><dd>{{ brand.service_name }}（{{ brand.service_kana }}）</dd>
+        <dt>キャッチコピー</dt><dd>{{ brand.tagline }}</dd>
+        <dt>ご利用企業</dt><dd>{{ brand.client_name }}</dd>
+        <dt>所在地</dt><dd>〒{{ brand.client_postal_code }}　{{ brand.client_address }}</dd>
+        <dt>電話番号</dt><dd>{{ brand.client_phone }}</dd>
+        <dt>振込先</dt><dd>{{ brand.client_bank_info }}</dd>
+        <dt>主な取扱商品</dt><dd>{{ brand.main_product_name }}</dd>
+        <dt>開発・提供</dt><dd>{{ brand.vendor_name }}</dd>
+      </dl>
+      <div class="note-box mt-3"><i data-lucide="info"></i><span>会社名・ロゴ・住所などは、導入先ごとに設定ファイル（.env）で切り替えられます。変更が必要な場合は {{ brand.vendor_name }} にご連絡ください。</span></div>
+    </section>
+  </div>
+  <div class="col-xl-6">
+    <section class="card-n h-100 mb-0">
+      <h2 class="card-title-n"><i data-lucide="flask-conical"></i>デモ版について</h2>
+      <dl class="dl-n">
+        <dt>動作モード</dt><dd>{% if demo_mode %}{% badge "demo" "デモモード" %}{% else %}{% badge "off" "デモモード：オフ" %}{% endif %}</dd>
+        <dt>登録店舗数</dt><dd>{{ store_count }}店舗</dd>
+      </dl>
+      <p class="mt-3 mb-2 fw-bold">デモ版では、次のことは行いません。</p>
+      <ul class="mb-0">
+        <li>メール・LINE の送信</li>
+        <li>メーカーへの実際の発注</li>
+        <li>請求書の送付、会計ソフトへの登録</li>
+        <li>決済、銀行口座との連携</li>
+      </ul>
+      <div class="note-box mt-3"><i data-lucide="info"></i><span>これらはすべて「疑似実行」として画面と記録に表示しています。表示している顧客・金額・商品は、すべて架空のデータです。</span></div>
+      <div class="text-center mt-4"><img src="{% static brand.logo %}" alt="{{ brand.service_name }}" style="width: 180px; max-width: 60%;"></div>
+    </section>
+  </div>
+</div>
+{% endblock %}

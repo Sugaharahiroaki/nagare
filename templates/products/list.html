@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}商品管理{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'settings' %}"><i data-lucide="chevron-left"></i>設定に戻る</a>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">商品管理</h1>
+    <p class="page-lead">注文で使う商品と価格の一覧です。</p>
+  </div>
+  <a class="btn btn-primary btn-lg" href="{% url 'products:create' %}"><i data-lucide="plus"></i>商品を登録</a>
+</div>
+
+<div class="note-box mb-3"><i data-lucide="info"></i><span>表示している商品名・販売価格・仕入価格は、デモ用の仮のデータです。実際の販売条件ではありません。価格は「店舗別の価格 → 法人別の価格 → 標準販売価格」の順に優先されます。</span></div>
+
+<div class="card-n tight desktop-only">
+  <table class="table-n">
+    <thead><tr><th>商品コード</th><th>商品名</th><th>カテゴリ</th><th class="num">標準販売価格</th><th class="num">仕入価格</th><th class="num">税率</th><th>特別価格</th><th>状態</th></tr></thead>
+    <tbody>
+      {% for product in products %}
+        <tr class="row-link" data-href="{% url 'products:edit' product.pk %}">
+          <td class="nowrap">{{ product.code }}</td>
+          <td><a class="main-cell text-decoration-none" href="{% url 'products:edit' product.pk %}">{{ product.name }}</a><span class="sub-cell d-block">{{ product.maker }}</span></td>
+          <td class="nowrap">{{ product.get_category_display }}</td>
+          <td class="num">{{ product.list_price|yen }}／{{ product.unit }}</td>
+          <td class="num">{{ product.cost_price|yen }}</td>
+          <td class="num">{{ product.tax_rate|floatformat:"-1" }}%</td>
+          <td class="nowrap">{% if product.special_count %}{{ product.special_count }}件{% else %}—{% endif %}</td>
+          <td>{% if product.is_active %}{% badge "on" "有効" %}{% else %}{% badge "off" "無効" %}{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="mobile-only">
+  {% for product in products %}
+    <a class="m-card" href="{% url 'products:edit' product.pk %}">
+      <div class="m-card-head"><div class="m-card-title">{{ product.name }}</div>{% if product.is_active %}{% badge "on" "有効" %}{% else %}{% badge "off" "無効" %}{% endif %}</div>
+      <dl>
+        <dt>商品コード</dt><dd>{{ product.code }}</dd>
+        <dt>カテゴリ</dt><dd>{{ product.get_category_display }}</dd>
+        <dt>標準販売価格</dt><dd>{{ product.list_price|yen }}／{{ product.unit }}</dd>
+        <dt>仕入価格</dt><dd>{{ product.cost_price|yen }}</dd>
+      </dl>
+    </a>
+  {% endfor %}
+</div>
+{% if not products %}<div class="card-n"><div class="empty"><i data-lucide="package"></i>商品がまだ登録されていません。</div></div>{% endif %}
+{% endblock %}

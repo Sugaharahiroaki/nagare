@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}確認が必要な業務{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">確認が必要な業務</h1>
+    <p class="page-lead">自動で進められなかった業務だけを集めています。ここに出ていない業務は、通常どおり自動で進んでいます。</p>
+  </div>
+</div>
+
+<div class="chips">
+  <a class="chip {% if show != 'done' %}active{% endif %}" href="?show=open">これから対応<span class="n">{{ open_count }}</span></a>
+  <a class="chip {% if show == 'done' %}active{% endif %}" href="?show=done">対応済み</a>
+</div>
+
+{% if page.object_list %}
+  <ul class="task-list">
+    {% for task in page %}
+      <li class="task-item {% if task.is_urgent and not task.is_resolved %}urgent{% endif %}" {% if task.is_resolved %}style="border-left-color: var(--c-success)"{% endif %}>
+        <span class="ico"><i data-lucide="{{ task.icon }}"></i></span>
+        <span class="flex-grow-1">
+          <span class="task-title d-block">{{ task.title }}</span>
+          <span class="task-text d-block">{{ task.message }}</span>
+          <span class="task-text d-block">{{ task.created_at|date:"n月j日 H:i" }} に追加{% if task.is_resolved %}　／　{{ task.resolved_at|date:"n月j日 H:i" }} に対応済み{% endif %}</span>
+        </span>
+        <span class="d-flex flex-wrap gap-2 justify-content-end">
+          <a class="btn btn-primary btn-sm" href="{{ task.get_target_url }}">開く<i data-lucide="chevron-right"></i></a>
+          {% if not task.is_resolved %}
+            <form method="post" action="{% url 'automation:task_resolve' task.pk %}" data-confirm="この確認事項を「対応済み」にします。よろしいですか？">{% csrf_token %}
+              <button type="submit" class="btn btn-light btn-sm"><i data-lucide="check"></i>対応済みにする</button>
+            </form>
+          {% endif %}
+        </span>
+      </li>
+    {% endfor %}
+  </ul>
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="card-n"><div class="empty"><i data-lucide="circle-check"></i>{% if show == "done" %}対応済みの業務はまだありません。{% else %}確認が必要な業務はありません。通常の業務はすべて自動で進んでいます。{% endif %}</div></div>
+{% endif %}
+{% endblock %}
