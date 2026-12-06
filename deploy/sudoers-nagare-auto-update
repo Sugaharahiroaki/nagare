@@ -1,0 +1,2 @@
+# Lets nagare-auto-update restart the app after a deploy. Nothing else.
+nagare ALL=(root) NOPASSWD: /usr/bin/systemctl restart nagare.service

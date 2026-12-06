@@ -202,6 +202,8 @@ sudo systemctl daemon-reload && sudo systemctl enable --now nagare-reseed.timer
 
 ## 8. 更新するとき
 
+手順 10 の自動反映を設定していれば、GitHub の `main` に push するだけで反映されます。手で反映する場合は次のとおりです。
+
 ```bash
 cd /opt/nagare/app
 sudo -u nagare git pull
@@ -214,11 +216,44 @@ sudo systemctl restart nagare
 ## 9. 取り外すとき
 
 ```bash
-sudo systemctl disable --now nagare nagare-reseed.timer
-sudo rm /etc/systemd/system/nagare.service /etc/systemd/system/nagare-reseed.*
+sudo systemctl disable --now nagare nagare-reseed.timer nagare-auto-update.timer
+sudo rm /etc/systemd/system/nagare.service /etc/systemd/system/nagare-reseed.* /etc/systemd/system/nagare-auto-update.*
+sudo rm /usr/local/sbin/nagare-auto-update /etc/sudoers.d/nagare-auto-update
 sudo rm /etc/nginx/sites-enabled/nagare /etc/nginx/sites-available/nagare && sudo systemctl reload nginx    # nginx の場合
 sudo userdel -r nagare
 ```
+
+## 10. GitHub に push したら自動で反映する
+
+GitHub の `main` が進むと、1 分以内にサーバーが取り込み、`pip install`・`migrate`・`collectstatic`・再起動まで行います。
+
+- 反映後にログイン画面が開けなければ、コードとデータベースを反映前に戻します。サイトは前の状態のまま動き続けます。
+- 失敗したコミットは再挑戦しません。直して push し直せば、もう一度反映を試みます。
+
+仕組み：
+
+- `nagare-auto-update.timer` が 1 分ごとに、`/usr/local/sbin/nagare-auto-update` を nagare ユーザーで実行します。
+- root 権限が要るのはアプリの再起動だけなので、sudoers ではそれだけを許可しています。
+- スクリプトの元はリポジトリの `deploy/` にあります。設置先は root 所有なので、push で書き換わることはありません。スクリプトを変えたときは、下の設置をやり直してください。
+
+設置（`sudo -i` で root になってから）：
+
+```bash
+cd /opt/nagare/app && sudo -u nagare git pull
+install -m 755 deploy/nagare-auto-update /usr/local/sbin/nagare-auto-update
+install -m 644 deploy/nagare-auto-update.service deploy/nagare-auto-update.timer /etc/systemd/system/
+install -m 440 deploy/sudoers-nagare-auto-update /etc/sudoers.d/nagare-auto-update
+visudo -cf /etc/sudoers.d/nagare-auto-update
+systemctl daemon-reload && systemctl enable --now nagare-auto-update.timer
+```
+
+| したいこと | コマンド |
+| --- | --- |
+| 反映の記録を見る | `sudo journalctl -t nagare-auto-update -n 30 --no-pager` |
+| 失敗したコミットをもう一度試す | `sudo rm /opt/nagare/auto-update/failed` |
+| 自動反映を止める | `sudo systemctl disable --now nagare-auto-update.timer` |
+
+データベースが SQLite であることを前提にしています（反映前に `db.sqlite3` の控えを取ります）。PostgreSQL に切り替えるときは、スクリプトの控えの部分を直してください。
 
 ## 困ったとき
 

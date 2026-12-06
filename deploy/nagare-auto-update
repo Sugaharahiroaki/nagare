@@ -1,0 +1,87 @@
+#!/bin/bash
+# NAGARE 自動反映スクリプト
+#
+# GitHub の main が進んでいたら、本番（/opt/nagare/app）に反映する。
+# nagare-auto-update.timer から 1 分ごとに、nagare ユーザーで実行される。
+# 反映後にログイン画面が開けなければ、コードとデータベースを反映前に戻して動かし続け、
+# そのコミットは再挑戦しない（直して push し直せば、もう一度反映を試みる）。
+#
+# 設置先：/usr/local/sbin/nagare-auto-update（root 所有。push では書き換わらない）
+set -uo pipefail
+
+APP=/opt/nagare/app
+PY=/opt/nagare/venv/bin/python
+PIP=/opt/nagare/venv/bin/pip
+STATE=/opt/nagare/auto-update   # ロック・失敗したコミットの記録・データベースの控え
+
+mkdir -p "$STATE"
+cd "$APP" || exit 1
+
+# 前の回がまだ動いていれば何もしない
+exec 9>"$STATE/lock"
+flock -n 9 || exit 0
+
+remote=$(git ls-remote origin refs/heads/main 2>/dev/null | cut -f1)
+current=$(git rev-parse HEAD)
+[ -n "$remote" ] || exit 0                                       # GitHub に届かない（次の回に再確認）
+[ "$remote" = "$current" ] && exit 0                             # 変更なし
+[ "$remote" = "$(cat "$STATE/failed" 2>/dev/null)" ] && exit 0   # 前に失敗したコミット
+
+git fetch -q origin main || exit 0
+target=$(git rev-parse FETCH_HEAD)
+echo "反映を開始します：${current:0:7} → ${target:0:7}"
+
+host=$(grep -m1 '^ALLOWED_HOSTS=' .env | cut -d= -f2 | cut -d, -f1)
+
+sqlite_copy() {  # SQLite を、使用中でも安全に複写する（$1 → $2）
+  "$PY" - "$1" "$2" <<'PY'
+import sqlite3, sys
+src, dst = sqlite3.connect(sys.argv[1]), sqlite3.connect(sys.argv[2])
+with dst:
+    src.backup(dst)
+src.close()
+dst.close()
+PY
+}
+
+healthy() {  # ログイン画面が 200 を返すまで、最大 20 秒待つ
+  local code=000
+  for _ in $(seq 1 20); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $host" -H 'X-Forwarded-Proto: https' \
+      http://127.0.0.1:8010/login/)
+    [ "$code" = 200 ] && return 0
+    sleep 1
+  done
+  echo "動作確認に失敗しました（HTTP $code）"
+  return 1
+}
+
+restart_app() { sudo -n /usr/bin/systemctl restart nagare.service; }
+
+sqlite_copy db.sqlite3 "$STATE/db-before-update.sqlite3" || { echo "データベースの控えを取れませんでした"; exit 1; }
+
+if git reset -q --hard "$target" \
+  && "$PIP" install -q -r requirements.txt \
+  && "$PY" manage.py check \
+  && "$PY" manage.py migrate --noinput \
+  && "$PY" manage.py collectstatic --noinput > /dev/null \
+  && restart_app \
+  && healthy; then
+  rm -f "$STATE/failed"
+  echo "反映しました：$(git log -1 --format='%h %s')"
+  exit 0
+fi
+
+echo "反映に失敗したため、反映前の状態（${current:0:7}）に戻します"
+echo "$target" > "$STATE/failed"
+git reset -q --hard "$current"
+"$PIP" install -q -r requirements.txt
+sqlite_copy "$STATE/db-before-update.sqlite3" db.sqlite3
+"$PY" manage.py collectstatic --noinput > /dev/null
+restart_app
+if healthy; then
+  echo "元に戻しました。サイトは反映前の状態で動いています"
+else
+  echo "元に戻した後も動作確認に失敗しています。手動で確認してください"
+fi
+exit 1

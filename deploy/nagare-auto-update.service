@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy NAGARE when GitHub main changes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=nagare
+Group=nagare
+ExecStart=/usr/local/sbin/nagare-auto-update
+SyslogIdentifier=nagare-auto-update
