@@ -132,3 +132,4 @@ Microsoft Edge を使うため、Playwright 用ブラウザのダウンロード
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) … システム構成・データベース・自動化フロー
 - [docs/HEARING_CHECKLIST.md](docs/HEARING_CHECKLIST.md) … 12月8日のヒアリング項目
 - [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md) … 本番化のロードマップ
+- [docs/DEPLOY.md](docs/DEPLOY.md) … VPS への設置手順
