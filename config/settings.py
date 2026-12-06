@@ -3,6 +3,7 @@
 会社名・ロゴなどの表示情報は環境変数（.env）で差し替えられます。
 """
 import os
+import subprocess
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -139,6 +140,18 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+def git_commit():
+    """起動した時点のコミット番号。/version/ で返し、本番への反映確認に使う。"""
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=BASE_DIR, capture_output=True,
+                              text=True, timeout=5, check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+RELEASE_COMMIT = git_commit()
 
 # メールは常にコンソール出力（実送信しない）
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

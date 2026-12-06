@@ -1,0 +1,52 @@
+# main に push するたびに、自動テストと「本番に反映されたか」の確認を行う。
+# 本番への反映そのものは、サーバーが 1 分ごとに GitHub を見て行う（docs/DEPLOY.md の手順 10）。
+# ここではサーバーの鍵やパスワードは使わず、本番の /version/ を外から確かめるだけ。
+name: 本番への反映
+
+on:
+  push:
+    branches: [main]
+
+# 続けて push したときは、前の回を取り消して最新のコミットだけを確認する
+concurrency:
+  group: production
+  cancel-in-progress: true
+
+env:
+  SITE_URL: https://nagare.tomoni-lab.com
+
+jobs:
+  test:
+    name: 自動テスト
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-only-not-a-real-secret
+      DEBUG: "True"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py test
+
+  production:
+    name: 本番への反映を確認
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 本番がこのコミットに切り替わるのを待つ（最大 10 分）
+        run: |
+          for i in $(seq 1 60); do
+            live=$(curl -fs --max-time 10 "$SITE_URL/version/" || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then
+              echo "本番に反映されました：${GITHUB_SHA:0:7}"
+              exit 0
+            fi
+            echo "待機中（本番で動いているのは ${live:0:7}）"
+            sleep 10
+          done
+          echo "::error::10 分待っても本番に反映されませんでした。反映に失敗して、前の状態に戻っている可能性があります。"
+          exit 1

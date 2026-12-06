@@ -30,6 +30,14 @@ class AccessTests(TestCase):
             self.assertEqual(response.status_code, 302, name)
             self.assertIn(reverse("login"), response["Location"], name)
 
+    @override_settings(RELEASE_COMMIT="0123abc")
+    def test_version_is_public_and_returns_only_the_commit(self):
+        response = self.client.get(reverse("version"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode(), "0123abc")
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(self.client.post(reverse("version")).status_code, 405)
+
     def test_admin_requires_login(self):
         response = self.client.get("/admin/")
         self.assertEqual(response.status_code, 302)

@@ -247,6 +247,14 @@ visudo -cf /etc/sudoers.d/nagare-auto-update
 systemctl daemon-reload && systemctl enable --now nagare-auto-update.timer
 ```
 
+反映の結果は GitHub でも確認できます。
+
+- push するたびに、リポジトリの「Actions」タブに「本番への反映」が 1 件ずつ並びます（設定：`.github/workflows/deploy.yml`）。
+  - 「自動テスト」：GitHub 上でテストが通ったか。
+  - 「本番への反映を確認」：本番の `https://<ドメイン>/version/`（いま動いているコミット番号だけを返すページ）が、push したコミットに 10 分以内に切り替わったか。
+- ✗ になると、GitHub から通知メールが届きます。
+- サーバーの鍵やパスワードは GitHub に預けていません。
+
 | したいこと | コマンド |
 | --- | --- |
 | 反映の記録を見る | `sudo journalctl -t nagare-auto-update -n 30 --no-pager` |
