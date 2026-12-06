@@ -1,7 +1,7 @@
 # VPS への設置手順（デモ環境）
 
-対象：NAGARE のデモ版を Linux の VPS（Rocky Linux 9／10 を想定）に置く作業者。
-`<ドメイン>`・`<サーバー>` などは、実際の値に置き換えてください。ほかのシステムが動いているサーバーに同居させる前提で、**既存の設定は書き換えず、追加だけ**で進めます。
+対象：NAGARE のデモ版を Linux の VPS（**Ubuntu 24.04 LTS** を想定）に置く作業者。Rocky Linux に置く場合は、末尾の「付録：Rocky Linux の場合」もあわせて見てください。
+`<ドメイン>`・`<サーバー>` などは、実際の値に置き換えてください。ほかのシステムが動いているサーバーに同居させる場合も考えて、**既存の設定は書き換えず、追加だけ**で進めます。
 
 構成：`ブラウザ → Web サーバー（HTTPS・443）→ Gunicorn（127.0.0.1:8010）→ Django`。CSS・画像は WhiteNoise が配信します。データベースは SQLite です。
 
@@ -17,11 +17,10 @@
 
 ```bash
 cat /etc/os-release | head -3
-python3 --version                      # 3.12 以上が必要
+python3 --version                      # 3.12（Ubuntu 24.04 の標準）
 sudo ss -tlnp                          # 使用中のポート（80・443・8010 を誰が使っているか）
-systemctl list-units --type=service --state=running | grep -Ei 'nginx|caddy|httpd|docker|gunicorn'
-sudo firewall-cmd --list-all           # firewalld の状態
-getenforce                             # SELinux の状態
+systemctl list-units --type=service --state=running | grep -Ei 'nginx|caddy|apache2|docker|gunicorn'
+sudo ufw status                        # ファイアウォールの状態
 ```
 
 判断：
@@ -29,19 +28,23 @@ getenforce                             # SELinux の状態
 - 8010 が使用中なら、別の空きポートにします（以降の 8010 を読み替え）。
 - nginx・Caddy・Apache のどれかが 80／443 を使っていれば、**その Web サーバーに設定を1つ追加**します（手順 5）。
 - Docker のリバースプロキシ（Traefik など）が 80／443 を使っている場合は、そこにルートを追加します。新しい Web サーバーは入れません。
-- 何も動いていなければ、Caddy か nginx を新しく入れます。
+- 何も動いていなければ、nginx を入れます：`sudo apt install -y nginx`
 
 ## 2. 専用ユーザーとフォルダ
 
+`/opt/nagare` は nagare ユーザーのホームフォルダーになるため、ほかのユーザーは中に入れないことがあります。一般ユーザーのままだと `cd /opt/nagare/app` が `Permission denied` になるので、**手順 2〜4 と 8 は、先に `sudo -i` で root になってから**実行してください（各行の `sudo` は付けたままで動きます）。
+
 ```bash
-sudo dnf install -y git python3 python3-pip
-sudo useradd --system --create-home --home-dir /opt/nagare --shell /sbin/nologin nagare
+sudo apt update
+sudo apt install -y git python3-venv
+sudo useradd --system --create-home --home-dir /opt/nagare --shell /usr/sbin/nologin nagare
+cd /opt/nagare
 sudo -u nagare git clone https://github.com/<アカウント>/nagare.git /opt/nagare/app
 sudo -u nagare python3 -m venv /opt/nagare/venv
 sudo -u nagare /opt/nagare/venv/bin/pip install -r /opt/nagare/app/requirements.txt
 ```
 
-`/home` の下ではなく `/opt` に置くのは、SELinux が有効なとき systemd から実行できるようにするためです。
+アプリ専用のユーザーで動かすので、同じサーバーのほかのシステムとファイルが混ざりません。
 
 ## 3. 環境変数（`/opt/nagare/app/.env`）
 
@@ -76,6 +79,8 @@ sudo -u nagare /opt/nagare/venv/bin/python manage.py seed_demo
 sudo -u nagare /opt/nagare/venv/bin/python manage.py check --deploy
 ```
 
+`check --deploy` で出る `security.W004`（HSTS）の警告は、デモでは意図して無効にしているため、そのままで構いません。
+
 `/etc/systemd/system/nagare.service`：
 
 ```ini
@@ -106,7 +111,7 @@ Django は `X-Forwarded-Proto: https` を見て HTTPS と判断します。こ�
 
 ### nginx の場合（設定ファイルを1つ追加）
 
-`/etc/nginx/conf.d/nagare.conf`：
+`/etc/nginx/sites-available/nagare`：
 
 ```nginx
 server {
@@ -123,9 +128,9 @@ server {
 ```
 
 ```bash
-sudo setsebool -P httpd_can_network_connect 1      # SELinux が Enforcing のとき必須
+sudo ln -s /etc/nginx/sites-available/nagare /etc/nginx/sites-enabled/nagare
 sudo nginx -t && sudo systemctl reload nginx        # -t が通らなければ reload しない
-sudo dnf install -y epel-release && sudo dnf install -y certbot python3-certbot-nginx
+sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d <ドメイン>                  # HTTPS 化と自動更新
 ```
 
@@ -141,9 +146,13 @@ Caddy は証明書の取得・更新と `X-Forwarded-Proto` の付与を自動�
 
 ### ファイアウォール
 
+手順 1 の `sudo ufw status` が `Status: active` のときだけ、80 と 443 を開けます。
+
 ```bash
-sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo firewall-cmd --reload
+sudo ufw allow 80/tcp && sudo ufw allow 443/tcp
 ```
+
+`inactive` なら何もしなくて構いません。新しく ufw を有効にする場合は、**先に `sudo ufw allow OpenSSH`** を実行してください（しないと SSH が切れて入れなくなります）。
 
 ## 6. 確認
 
@@ -152,7 +161,7 @@ curl -sI https://<ドメイン>/login/ | head -1        # HTTP/2 200
 curl -sI https://<ドメイン>/static/css/app.css | head -1   # 200（CSS が配信されている）
 ```
 
-ブラウザで `https://<ドメイン>/` を開き、ログイン → ホーム画面 → お客様の登録まで確認します。同居しているほかのシステムが、作業前と同じように動いていることも確認します。
+ブラウザで `https://<ドメイン>/` を開き、ログイン → ホーム画面 → お客様の登録まで確認します。同居しているほかのシステムがあれば、作業前と同じように動いていることも確認します。
 
 ## 7. デモデータの毎朝の作り直し（任意）
 
@@ -207,7 +216,7 @@ sudo systemctl restart nagare
 ```bash
 sudo systemctl disable --now nagare nagare-reseed.timer
 sudo rm /etc/systemd/system/nagare.service /etc/systemd/system/nagare-reseed.*
-sudo rm /etc/nginx/conf.d/nagare.conf && sudo systemctl reload nginx    # nginx の場合
+sudo rm /etc/nginx/sites-enabled/nagare /etc/nginx/sites-available/nagare && sudo systemctl reload nginx    # nginx の場合
 sudo userdel -r nagare
 ```
 
@@ -215,9 +224,27 @@ sudo userdel -r nagare
 
 | 症状 | 確認すること |
 | --- | --- |
-| 502 Bad Gateway | `systemctl status nagare`、`journalctl -u nagare -n 50`。SELinux なら `httpd_can_network_connect` |
+| 502 Bad Gateway | `systemctl status nagare`、`journalctl -u nagare -n 50` |
 | リダイレクトが止まらない | Web サーバーが `X-Forwarded-Proto` を渡しているか |
 | 400 Bad Request | `.env` の `ALLOWED_HOSTS` がドメインと一致しているか |
 | ログインで 403（CSRF） | `.env` の `CSRF_TRUSTED_ORIGINS` が `https://<ドメイン>` か |
 | 画面のデザインが崩れる | `collectstatic` を実行したか |
-| 外から開けない | firewalld、VPS 事業者のパケットフィルター（80・443）、DNS |
+| 外から開けない | ufw、VPS 事業者のパケットフィルター（80・443）、DNS |
+| `python3 -m venv` で `ensurepip is not available` | `sudo apt install -y python3-venv` のあと、`/opt/nagare/venv` を消して作り直す |
+| `cd: /opt/nagare/app: Permission denied` | `sudo -i` で root になってから実行する |
+
+## 付録：Rocky Linux の場合
+
+上の手順を、次のように読み替えます。
+
+- **手順 1**：`sudo ufw status` の代わりに `sudo firewall-cmd --list-all` と `getenforce`（SELinux の状態）を確認します。
+- **手順 2**：
+  - Rocky Linux 9 は標準の `python3` が 3.9 で、Django 5.2 が入りません。`sudo dnf install -y git python3.12` で 3.12 を入れ、venv は `python3.12 -m venv /opt/nagare/venv` で作ります。
+  - Rocky Linux 10 は `sudo dnf install -y git python3`（3.12）で、あとは上の手順どおりです。
+  - `/home` の下ではなく `/opt` に置くのは、SELinux が有効なとき systemd から実行できるようにするためでもあります。
+- **手順 5（nginx）**：
+  - 設定ファイルは `/etc/nginx/conf.d/nagare.conf` に置きます（`ln -s` は不要）。
+  - SELinux が Enforcing なら `sudo setsebool -P httpd_can_network_connect 1` が必須です（しないと 502）。
+  - certbot は `sudo dnf install -y epel-release && sudo dnf install -y certbot python3-certbot-nginx`。依存パッケージが見つからなければ `sudo dnf config-manager --set-enabled crb` のあと再実行します。
+- **手順 5（ファイアウォール）**：`sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo firewall-cmd --reload`
+- **手順 9**：nginx の設定は `sudo rm /etc/nginx/conf.d/nagare.conf` で消します。
