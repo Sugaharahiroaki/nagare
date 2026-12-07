@@ -4,7 +4,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from apps.accounts.forms import LoginForm
-from apps.core.views import settings_view, version_view
+from apps.core.views import manifest_view, settings_view, version_view
 from apps.dashboard.views import home
 
 urlpatterns = [
@@ -22,5 +22,6 @@ urlpatterns = [
     path("history/", include("apps.audit.urls")),
     path("settings/", settings_view, name="settings"),
     path("version/", version_view, name="version"),
+    path("manifest.webmanifest", manifest_view, name="manifest"),
     path("admin/", admin.site.urls),
 ]

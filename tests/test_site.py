@@ -2,6 +2,7 @@ import datetime as dt
 from io import StringIO
 
 from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
@@ -37,6 +38,16 @@ class AccessTests(TestCase):
         self.assertEqual(response.content.decode(), "0123abc")
         self.assertIn("no-store", response["Cache-Control"])
         self.assertEqual(self.client.post(reverse("version")).status_code, 405)
+
+    def test_home_screen_icons_are_offered_before_login(self):
+        login_page = self.client.get(reverse("login")).content.decode()
+        self.assertIn('rel="apple-touch-icon"', login_page)
+        self.assertIn(reverse("manifest"), login_page)
+
+        manifest = self.client.get(reverse("manifest"))
+        self.assertEqual(manifest.status_code, 200)
+        for icon in manifest.json()["icons"]:
+            self.assertIsNotNone(finders.find(icon["src"].removeprefix(settings.STATIC_URL).lstrip("/")), icon["src"])
 
     def test_admin_requires_login(self):
         response = self.client.get("/admin/")

@@ -1,0 +1,6 @@
+{% load static %}{# ブラウザのタブと、スマホのホーム画面に追加したときのアイコン #}
+  <link rel="icon" href="{% static brand.logo_mark %}">
+  <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <meta name="apple-mobile-web-app-title" content="{{ brand.service_name }}">
+  <meta name="theme-color" content="#0b4634">

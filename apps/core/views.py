@@ -1,7 +1,9 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
+from django.templatetags.static import static
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -18,6 +20,30 @@ def settings_view(request):
         "store_count": Store.objects.filter(is_deleted=False).count(),
         "debug": settings.DEBUG,
     })
+
+
+@login_not_required
+@require_GET
+def manifest_view(request):
+    """スマホのホーム画面に追加したときの名前とアイコン。ログイン前でも読めるようにしている。"""
+    def icon(name, size, purpose):
+        return {"src": static(f"images/{name}"), "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
+
+    return JsonResponse({
+        "name": f"{settings.BRAND['service_name']} − {settings.BRAND['client_name']}",
+        "short_name": settings.BRAND["service_name"],
+        "lang": "ja",
+        "start_url": reverse("home"),
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#ffffff",
+        "theme_color": "#0b4634",
+        "icons": [
+            icon("icon-192.png", 192, "any"),
+            icon("icon-512.png", 512, "any"),
+            icon("icon-maskable-512.png", 512, "maskable"),
+        ],
+    }, content_type="application/manifest+json")
 
 
 @login_not_required
