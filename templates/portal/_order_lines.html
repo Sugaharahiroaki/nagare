@@ -1,0 +1,21 @@
+{% load humanize %}{# 確認画面・完了画面に共通の明細。lines は name / unit / quantity / unit_price / amount を持つ #}
+<ul class="p-card">
+  {% for line in lines %}
+  <li class="p-line">
+    <span class="p-line-name">{{ line.name }}</span>
+    <span class="p-line-qty">× {{ line.quantity }}{{ line.unit }}</span>
+    <span class="p-line-sub"><span>{{ line.unit_price|intcomma }}円／{{ line.unit }}</span><span>{{ line.amount|intcomma }}円</span></span>
+  </li>
+  {% endfor %}
+</ul>
+<dl class="p-totals">
+  <div><dt>小計（税抜）</dt><dd>{{ totals.subtotal|intcomma }}円</dd></div>
+  <div><dt>消費税</dt><dd>{{ totals.tax|intcomma }}円</dd></div>
+  <div class="is-total"><dt>合計（税込）</dt><dd>{{ totals.total|intcomma }}円</dd></div>
+</dl>
+{% if desired_date or note %}
+<dl class="p-extra">
+  {% if desired_date %}<dt>お届け希望日</dt><dd>{{ desired_date|date:"Y年n月j日（D）" }}</dd>{% endif %}
+  {% if note %}<dt>備考</dt><dd>{{ note }}</dd>{% endif %}
+</dl>
+{% endif %}

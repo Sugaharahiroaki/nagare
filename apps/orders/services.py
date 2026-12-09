@@ -46,12 +46,15 @@ def recalc_order(order):
 
 
 @transaction.atomic
-def create_order(store, lines, *, channel=Order.Channel.PHONE, delivery=None, note="", ordered_at=None):
+def create_order(store, lines, *, channel=Order.Channel.PHONE, delivery=None, note="", ordered_at=None,
+                 desired_date=None, idempotency_key=None, line_user_id="",
+                 receipt_status=Order.Receipt.NOT_NEEDED):
     """注文を登録する。
 
     lines: [{"product": Product, "quantity": int, "unit_price": Decimal|None}]
     unit_price を省略すると、価格の優先順位（店舗別→法人別→標準）で自動取得する。
     delivery を省略すると、顧客台帳の配送先を自動取得する。
+    desired_date 以降は、お客様が注文ページから注文したときに使う（apps/portal/services.py）。
     """
     if not lines:
         raise ValidationError("商品を1つ以上選んでください。")
@@ -67,6 +70,8 @@ def create_order(store, lines, *, channel=Order.Channel.PHONE, delivery=None, no
         ordered_at=ordered_at or timezone.now(),
         delivery_postal_code=delivery.get("postal_code", ""), delivery_address=delivery.get("address", ""),
         delivery_contact=delivery.get("contact", ""), delivery_phone=delivery.get("phone", ""),
+        desired_date=desired_date, idempotency_key=idempotency_key, line_user_id=line_user_id,
+        receipt_status=receipt_status,
     )
     for line in lines:
         product, quantity = line["product"], int(line["quantity"])
@@ -75,7 +80,7 @@ def create_order(store, lines, *, channel=Order.Channel.PHONE, delivery=None, no
             unit_price, _ = get_price(store, product)
         unit_price = Decimal(unit_price)
         OrderItem.objects.create(
-            order=order, product=product, quantity=quantity, unit_price=unit_price,
+            order=order, product=product, product_name=product.name, quantity=quantity, unit_price=unit_price,
             cost_price=product.cost_price, tax_rate=product.tax_rate, amount=unit_price * quantity,
         )
     recalc_order(order).save()

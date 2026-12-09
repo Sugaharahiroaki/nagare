@@ -6,6 +6,7 @@ from django.urls import include, path
 from apps.accounts.forms import LoginForm
 from apps.core.views import manifest_view, settings_view, version_view
 from apps.dashboard.views import home
+from apps.portal.views import line_webhook
 
 urlpatterns = [
     path("", home, name="home"),
@@ -14,6 +15,9 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("customers/", include("apps.customers.urls")),
     path("orders/", include("apps.orders.urls")),
+    # お客様が自分で注文するページ（ログイン不要。専用URLのトークンか LINE の本人確認で守る）
+    path("order/", include("apps.portal.urls")),
+    path("line/webhook/", line_webhook, name="line_webhook"),
     path("products/", include("apps.products.urls")),
     path("billing/", include("apps.billing.urls")),
     path("sales/", include("apps.sales.urls")),

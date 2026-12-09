@@ -1,7 +1,15 @@
+import secrets
+
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 
 from apps.core.models import TimeStampedModel
+
+
+def generate_order_token():
+    """注文ページの専用URLに入れるトークン（推測できない長さの乱数）。"""
+    return secrets.token_urlsafe(24)
 
 
 class Organization(TimeStampedModel):
@@ -91,6 +99,14 @@ class Store(TimeStampedModel):
     next_action_on = models.DateField("次回対応予定日", null=True, blank=True)
     sales_memo = models.TextField("商談メモ", blank=True)
 
+    # 注文ページ（お客様が自分で注文する専用URL）
+    email = models.EmailField(
+        "メールアドレス", blank=True, help_text="注文の受付メールの送り先。空欄のときは法人のメールアドレスに送ります。")
+    order_token = models.CharField(
+        "注文ページのトークン", max_length=64, unique=True, default=generate_order_token, editable=False)
+    order_page_enabled = models.BooleanField(
+        "注文ページで注文を受け付ける", default=True, help_text="オフにすると、専用URLとLINEのどちらからも注文できなくなります。")
+
     note = models.TextField("備考", blank=True)
     is_deleted = models.BooleanField("削除済み", default=False)
 
@@ -145,6 +161,50 @@ class Store(TimeStampedModel):
     @property
     def delivery_phone_display(self):
         return self.delivery_phone or self.phone or self.organization.phone
+
+    @property
+    def can_order_online(self):
+        """注文ページ（専用URL・LINE）から注文できる状態か。"""
+        return self.order_page_enabled and not self.is_deleted and self.status != self.Status.CANCELLED
+
+    @property
+    def order_reply_email(self):
+        """注文の受付メールの送り先。"""
+        return self.email or self.organization.email
+
+    def reissue_order_token(self):
+        """専用URLを作り直す。前のURLはこの時点で使えなくなる。"""
+        self.order_token = generate_order_token()
+        self.save(update_fields=["order_token", "updated_at"])
+
+
+class LineAccount(TimeStampedModel):
+    """LINE から注文する人。LIFF で確認した LINE のユーザーIDと、店舗を結び付ける。
+
+    お客様が LINE で初回登録した時点では店舗が決まっておらず、注文もできない。
+    管理画面で店舗を選んで承認すると、その店舗として注文できるようになる。
+    """
+
+    line_user_id = models.CharField("LINEのユーザーID", max_length=64, unique=True)
+    name = models.CharField("登録時に入力された名前", max_length=120)
+    store = models.ForeignKey(
+        Store, verbose_name="店舗", on_delete=models.SET_NULL, null=True, blank=True, related_name="line_accounts")
+    is_active = models.BooleanField("承認済み（注文を受け付ける）", default=False)
+
+    class Meta:
+        verbose_name = verbose_name_plural = "LINE連携"
+        ordering = ["is_active", "-created_at", "-id"]
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        if self.is_active and self.store_id is None:
+            raise ValidationError({"store": "承認するには、どの店舗のお客様かを選んでください。"})
+
+    @property
+    def can_order(self):
+        return self.is_active and self.store_id is not None and self.store.can_order_online
 
 
 class Contact(TimeStampedModel):

@@ -1,0 +1,21 @@
+{% extends "portal/base.html" %}
+{% load static %}
+{% block title %}ご注文{% endblock %}
+{% block content %}
+<div class="p-loading" id="liff-loading">
+  <div class="p-spinner" aria-hidden="true"></div>
+  <p>LINE で確認しています…</p>
+</div>
+<div id="liff-error" hidden>
+  <h1 class="p-title">注文ページを開けませんでした</h1>
+  <p class="p-alert" role="alert" data-message>LINE の確認ができませんでした。画面を閉じて、もう一度開いてください。</p>
+  <p class="p-note">うまくいかないときは、{{ brand.client_name }}（{{ brand.client_phone }}）までご連絡ください。</p>
+</div>
+<noscript><p class="p-alert">この画面を使うには、JavaScript を有効にしてください。</p></noscript>
+{% endblock %}
+{% block scripts %}
+<div id="liff-data" hidden data-mode="entry" data-liff-id="{{ liff_id }}"
+     data-verify-url="{% url 'portal:liff_verify' %}" data-csrf="{{ csrf_token }}"></div>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="{% static 'js/portal_liff.js' %}"></script>
+{% endblock %}

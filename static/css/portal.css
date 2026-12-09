@@ -1,0 +1,240 @@
+/* ==========================================================
+   注文ページ（お客様がスマホで開く画面）
+   片手で使えることを最優先：1列表示・大きなボタン・操作は画面の下側に置く。
+   社内画面の app.css や Bootstrap は読み込まない（軽く、速く開くため）。
+   ========================================================== */
+:root {
+  --c-main: #234B42;
+  --c-main-hover: #193B34;
+  --c-sub: #E7EFEB;
+  --c-bg: #F4F6F5;
+  --c-card: #FFFFFF;
+  --c-text: #25332E;
+  --c-muted: #5B6B7A;
+  --c-success: #27845C;
+  --c-danger: #B91C1C;
+  --c-danger-bg: #FEF2F2;
+  --c-border: #DCE4DF;
+  --radius: 14px;
+  --tap: 52px; /* 指で押す部品の大きさ */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--c-text);
+  background: var(--c-bg);
+}
+h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid rgba(35, 75, 66, .5); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* ---------- 枠組み ---------- */
+.p-head {
+  background: var(--c-main);
+  color: #fff;
+  padding: 14px 18px;
+  padding-top: calc(14px + env(safe-area-inset-top));
+}
+.p-head-shop { font-size: .85rem; opacity: .85; line-height: 1.4; }
+.p-head-customer { font-size: 1.1rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.p-main { max-width: 560px; margin: 0 auto; padding: 20px 16px 32px; }
+.p-main.has-bar { padding-bottom: 150px; } /* 下に固定した操作欄に隠れないようにする */
+
+.p-title { font-size: 1.4rem; font-weight: 800; line-height: 1.4; }
+.p-lead { color: var(--c-muted); font-size: .95rem; margin-top: 4px; }
+.p-section-title { font-size: 1rem; font-weight: 700; margin: 26px 0 10px; }
+
+.p-alert {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--c-danger-bg);
+  border: 1px solid #FCA5A5;
+  color: var(--c-danger);
+  font-weight: 600;
+}
+.p-alert li + li { margin-top: 6px; }
+.p-note {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--c-sub);
+}
+
+/* ---------- 商品の一覧（1列） ---------- */
+.p-items { margin-top: 18px; display: grid; gap: 10px; }
+.p-item {
+  background: var(--c-card);
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+.p-item.is-selected { border-color: var(--c-main); background: #FBFDFC; }
+.p-item-name { font-weight: 700; font-size: 1.08rem; line-height: 1.45; overflow-wrap: anywhere; }
+.p-item-price { color: var(--c-muted); font-size: .95rem; }
+.p-item-price strong { color: var(--c-text); font-size: 1.05rem; }
+
+/* 数量：− 数字 ＋。右手の親指で押しやすいよう、右寄せで大きく */
+.p-stepper { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.p-step {
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border: 2px solid var(--c-main);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--c-main);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation; /* 連続で押しても拡大しない */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.p-step[data-step="1"] { background: var(--c-main); color: #fff; }
+.p-step:active { transform: scale(.94); }
+.p-step:disabled { opacity: .35; cursor: default; }
+.p-qty {
+  width: 84px;
+  height: var(--tap);
+  border: 2px solid var(--c-border);
+  border-radius: 12px;
+  background: #fff;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.p-qty::-webkit-outer-spin-button, .p-qty::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.p-unit { min-width: 1.6em; color: var(--c-muted); }
+
+/* ---------- 入力欄 ---------- */
+.p-field { margin-top: 22px; }
+.p-field label { display: block; font-weight: 700; margin-bottom: 6px; }
+.p-field .p-optional { font-weight: 400; color: var(--c-muted); font-size: .9rem; margin-left: 6px; }
+.p-input {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border: 2px solid var(--c-border);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 1.05rem; /* 16px 以上：iPhone で入力時に画面が拡大しない */
+}
+textarea.p-input { min-height: 96px; resize: vertical; line-height: 1.6; }
+
+/* ---------- ボタン ---------- */
+.p-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 18px;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.p-btn-primary { background: var(--c-main); color: #fff; }
+.p-btn-primary:active { background: var(--c-main-hover); }
+.p-btn-ghost { background: #fff; color: var(--c-main); border-color: var(--c-main); }
+.p-btn:disabled { background: #B8C4BF; border-color: #B8C4BF; color: #fff; cursor: default; }
+.p-actions { margin-top: 26px; display: grid; gap: 12px; }
+
+/* 画面の下に固定する操作欄（合計と「確認へ進む」） */
+.p-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: #fff;
+  border-top: 1px solid var(--c-border);
+  box-shadow: 0 -6px 18px rgba(20, 40, 34, .08);
+  padding: 10px 16px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+.p-bar-inner { max-width: 528px; margin: 0 auto; display: grid; gap: 8px; }
+.p-bar-sum { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.p-bar-sum strong { font-size: 1.35rem; }
+.p-bar-sum small { color: var(--c-muted); font-size: .85rem; }
+
+/* ---------- 確認・完了画面の明細 ---------- */
+.p-card {
+  margin-top: 16px;
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 6px 16px;
+}
+.p-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.p-line:last-child { border-bottom: 0; }
+.p-line-name { font-weight: 700; overflow-wrap: anywhere; }
+.p-line-qty { font-weight: 700; font-size: 1.1rem; white-space: nowrap; text-align: right; }
+.p-line-sub { grid-column: 1 / -1; color: var(--c-muted); font-size: .9rem; display: flex; justify-content: space-between; gap: 12px; }
+
+.p-totals { margin-top: 14px; padding: 0 4px; }
+.p-totals div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.p-totals dt { color: var(--c-muted); }
+.p-totals .is-total { margin-top: 6px; padding-top: 10px; border-top: 2px solid var(--c-text); font-weight: 800; }
+.p-totals .is-total dt { color: var(--c-text); }
+.p-totals .is-total dd { font-size: 1.4rem; }
+
+.p-extra { margin-top: 18px; }
+.p-extra dt { font-weight: 700; font-size: .95rem; color: var(--c-muted); margin-top: 12px; }
+.p-extra dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- 完了画面 ---------- */
+.p-done { text-align: center; padding: 8px 0 4px; }
+.p-done-mark {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--c-success);
+  color: #fff;
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 72px;
+}
+.p-number-label { margin-top: 16px; color: var(--c-muted); font-size: .9rem; }
+.p-number { font-size: 1.7rem; font-weight: 800; letter-spacing: .04em; line-height: 1.3; }
+
+/* ---------- LINE の入口（読み込み中） ---------- */
+.p-loading { text-align: center; padding: 56px 0; color: var(--c-muted); }
+.p-spinner {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 16px;
+  border: 4px solid var(--c-sub);
+  border-top-color: var(--c-main);
+  border-radius: 50%;
+  animation: p-spin .9s linear infinite;
+}
+@keyframes p-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .p-spinner { animation: none; } }

@@ -1,0 +1,24 @@
+{% extends "portal/base.html" %}
+{% load static %}
+{% block title %}ご注文内容の確認{% endblock %}
+{% block content %}
+<h1 class="p-title">ご注文内容の確認</h1>
+<p class="p-lead">まだ注文は確定していません。内容を確かめて「この内容で注文する」を押してください。</p>
+
+{% include "portal/_order_lines.html" with lines=lines totals=cart.totals desired_date=cart.desired_date note=cart.note %}
+
+<form method="post" action="{{ urls.submit }}" data-once>
+  {% csrf_token %}
+  <input type="hidden" name="idempotency_key" value="{{ key }}">
+  {% if via %}<input type="hidden" name="via" value="{{ via }}">{% endif %}
+  {% for row in cart.chosen %}<input type="hidden" name="qty_{{ row.product.id }}" value="{{ row.quantity }}">
+  {% endfor %}
+  <input type="hidden" name="desired_date" value="{{ cart.desired_date_raw }}">
+  <input type="hidden" name="note" value="{{ cart.note }}">
+  <div class="p-actions">
+    <button type="submit" class="p-btn p-btn-primary">この内容で注文する</button>
+    <button type="submit" class="p-btn p-btn-ghost" formaction="{{ urls.form }}">戻って修正する</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/portal.js' %}"></script>{% endblock %}

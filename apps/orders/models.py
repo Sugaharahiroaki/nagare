@@ -26,6 +26,14 @@ class Order(TimeStampedModel):
         WEB = "web", "注文フォーム"
         AUTO = "auto", "定期・自動再注文"
 
+    class Receipt(models.TextChoices):
+        """お客様への受付の返信（注文ページから入った注文だけが対象）。"""
+
+        NOT_NEEDED = "none", "対象外"
+        PENDING = "pending", "未送信"
+        SENT = "sent", "送信済み"
+        FAILED = "failed", "送信失敗"
+
     number = models.CharField("注文番号", max_length=20, unique=True)
     store = models.ForeignKey("customers.Store", verbose_name="店舗", on_delete=models.PROTECT, related_name="orders")
     ordered_at = models.DateTimeField("注文日時", default=timezone.now, db_index=True)
@@ -44,6 +52,16 @@ class Order(TimeStampedModel):
     delivery_contact = models.CharField("配送先担当者", max_length=60, blank=True)
     delivery_phone = models.CharField("配送先電話番号", max_length=20, blank=True)
     note = models.TextField("備考", blank=True)
+    desired_date = models.DateField("お届け希望日", null=True, blank=True)
+
+    # 注文ページ（専用URL・LINE）から入った注文の情報
+    idempotency_key = models.CharField(
+        "二重送信防止キー", max_length=64, unique=True, null=True, blank=True, editable=False)
+    line_user_id = models.CharField("注文したLINEのユーザーID", max_length=64, blank=True, editable=False)
+    receipt_status = models.CharField(
+        "受付の返信", max_length=10, choices=Receipt.choices, default=Receipt.NOT_NEEDED, db_index=True)
+    receipt_sent_at = models.DateTimeField("受付の返信日時", null=True, blank=True)
+    receipt_error = models.CharField("受付の返信エラー", max_length=255, blank=True)
 
     verified_at = models.DateTimeField("確認日時", null=True, blank=True)
     supplier_ordered_at = models.DateTimeField("発注日時", null=True, blank=True)
@@ -85,7 +103,7 @@ class Order(TimeStampedModel):
         items = list(self.items.all())
         if not items:
             return "（商品なし）"
-        first = f"{items[0].product.name} × {items[0].quantity}"
+        first = f"{items[0].display_name} × {items[0].quantity}"
         return first if len(items) == 1 else f"{first}　ほか{len(items) - 1}点"
 
     @property
@@ -96,6 +114,8 @@ class Order(TimeStampedModel):
 class OrderItem(TimeStampedModel):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
     product = models.ForeignKey("products.Product", verbose_name="商品", on_delete=models.PROTECT)
+    # あとで商品名が変わっても、注文した時点の名前を残す
+    product_name = models.CharField("注文時点の商品名", max_length=120, blank=True)
     quantity = models.PositiveIntegerField("数量", validators=[MinValueValidator(1)])
     unit_price = models.DecimalField("販売単価（税抜）", max_digits=10, decimal_places=0)
     cost_price = models.DecimalField("仕入単価（税抜）", max_digits=10, decimal_places=0, default=Decimal("0"))
@@ -107,7 +127,11 @@ class OrderItem(TimeStampedModel):
         ordering = ["id"]
 
     def __str__(self):
-        return f"{self.product} × {self.quantity}"
+        return f"{self.display_name} × {self.quantity}"
+
+    @property
+    def display_name(self):
+        return self.product_name or self.product.name
 
 
 class SupplierOrder(TimeStampedModel):

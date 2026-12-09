@@ -19,7 +19,7 @@ from apps.automation.services import ensure_flows, refresh_checks
 from apps.billing.models import Invoice, InvoiceItem, Payment
 from apps.billing.services import add_order_to_invoice, register_payment
 from apps.core.utils import day_start
-from apps.customers.models import Contact, Installation, Organization, Store, TradingCondition
+from apps.customers.models import Contact, Installation, LineAccount, Organization, Store, TradingCondition
 from apps.orders import services as order_services
 from apps.orders.models import Order, OrderItem, Shipment, SupplierOrder
 from apps.products.models import CustomerPrice, Product
@@ -93,7 +93,8 @@ def wipe():
     """業務データをすべて消す（利用者アカウントは残す）。"""
     for model in (Notification, AutomationRun, CustomerAutomationSetting, Payment, InvoiceItem, Invoice,
                   Shipment, SupplierOrder, OrderItem, Order, FollowUpTask, SalesActivity, CustomerPrice,
-                  Installation, TradingCondition, Contact, Store, Organization, Product, AuditLog):
+                  Installation, TradingCondition, Contact, LineAccount, Store, Organization, Product,
+                  AuditLog):
         model.objects.all().delete()
     AutomationFlow.objects.update(is_enabled=True)
 

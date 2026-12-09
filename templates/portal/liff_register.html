@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% load static %}
+{% block title %}はじめての方へ{% endblock %}
+{% block content %}
+<h1 class="p-title">はじめての方へ</h1>
+<p class="p-lead">LINE から注文できるようにします。お店の名前を入力してください。</p>
+
+{% if error %}<p class="p-alert" role="alert">{{ error }}</p>{% endif %}
+
+<form method="post" data-once>
+  {% csrf_token %}
+  <div class="p-field">
+    <label for="name">お店の名前</label>
+    <input class="p-input" type="text" id="name" name="name" value="{{ name }}" maxlength="120"
+           autocomplete="organization" placeholder="例：〇〇食堂 駅前店" required>
+  </div>
+  <div class="p-actions">
+    <button type="submit" class="p-btn p-btn-primary">登録する</button>
+  </div>
+</form>
+<p class="p-note">登録のあと、{{ brand.client_name }}で確認が済むと注文できるようになります。</p>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/portal.js' %}"></script>{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "portal/base.html" %}
+{% block title %}確認中です{% endblock %}
+{% block content %}
+<h1 class="p-title">登録を受け付けました</h1>
+<p class="p-lead">「{{ account.name }}」様として登録しました。</p>
+<p class="p-note">ただいま {{ brand.client_name }}で確認しています。確認が済むと、この画面から注文できるようになります。<br>
+お急ぎのときは、{{ brand.client_name }}（{{ brand.client_phone }}）までご連絡ください。</p>
+{% endblock %}

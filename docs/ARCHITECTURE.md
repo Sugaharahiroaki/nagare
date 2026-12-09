@@ -28,6 +28,7 @@ Organization（法人・請求の単位）
  │     ├── TradingCondition（取引条件）1:1
  │     ├── Installation（導入情報）1:1
  │     ├─< Contact（担当者）
+ │     ├─< LineAccount（LINE連携。LINE から注文する人）
  │     ├─< Order（注文）─< OrderItem ── Product
  │     │      ├── SupplierOrder（メーカー発注）1:1
  │     │      ├── Shipment（配送）1:1
@@ -117,6 +118,7 @@ AuditLog（操作履歴）
 ## 5. セキュリティ
 
 - 全画面ログイン必須（`LoginRequiredMiddleware`）。変更系の操作は POST のみ・CSRF 対策あり。
+- 例外は、お客様が自分で注文する注文ページ（`/order/…`）と LINE の webhook（`/line/webhook/`）。ログインの代わりに、専用URLのトークン・LINE の本人確認・webhook の署名で守る（[ORDER_PAGE.md](ORDER_PAGE.md)）。
 - 入力はフォームまたはビューで検証。テンプレートは自動エスケープ、JavaScript で差し込む文字列もエスケープ。
 - `SECRET_KEY`・デモ用パスワードは環境変数。`DEBUG=False` のとき HTTPS へのリダイレクトと Secure Cookie を有効化。
 - 登録・変更・自動処理の実行は `AuditLog` に記録。

@@ -1,0 +1,35 @@
+{% extends "portal/base.html" %}
+{% load static %}
+{% block title %}ご注文を受け付けました{% endblock %}
+{% block content %}
+<div class="p-done">
+  <div class="p-done-mark" aria-hidden="true">✓</div>
+  <h1 class="p-title">ご注文を受け付けました</h1>
+  <p class="p-number-label">注文番号</p>
+  <p class="p-number">{{ order.number }}</p>
+</div>
+
+{% if order.status == "cancelled" %}
+<p class="p-note">このご注文はキャンセル済みです。</p>
+{% elif order.channel == "line" %}
+<p class="p-note" id="liff-sent" {% if order.receipt_status != "sent" %}hidden{% endif %}>LINE のトークに、受付の内容をお送りします。</p>
+{% elif order.receipt_status == "sent" %}
+<p class="p-note">受付の内容をメールでもお送りしました。</p>
+{% endif %}
+
+<h2 class="p-section-title">ご注文内容（{{ order.ordered_at|date:"n月j日 H:i" }} 受付）</h2>
+{% include "portal/_order_lines.html" with lines=lines totals=order desired_date=order.desired_date note=order.note %}
+
+<div class="p-actions">
+  {% if liff_id %}<button type="button" class="p-btn p-btn-primary" id="liff-close" hidden>閉じる</button>{% endif %}
+  <a class="p-btn p-btn-ghost" href="{{ urls.form }}">続けて別の注文をする</a>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if liff_id %}
+<div id="liff-data" hidden data-mode="done" data-liff-id="{{ liff_id }}" data-number="{{ order.number }}"
+     data-message="{{ line_message|default:'' }}"></div>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="{% static 'js/portal_liff.js' %}"></script>
+{% endif %}
+{% endblock %}

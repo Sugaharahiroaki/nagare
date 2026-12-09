@@ -33,8 +33,10 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 
 # デモモード：外部への送信・書き込みを行わない（疑似処理のみ）。
-# なお、本デモには実際の外部連携処理そのものが実装されていないため、
+# メーカー発注・請求書の送付などの外部連携は実装されていないため、
 # False にしても外部送信が始まることはありません。
+# 例外は注文ページの「受付の返信」で、下のメール・LINE の設定を .env に入れたときだけ
+# 実際に送られます（DEMO_MODE とは別に切り替わります）。
 DEMO_MODE = env_bool("DEMO_MODE", True)
 # reset_demo などデモ専用コマンドの実行を許可する環境かどうか
 DEMO_ENVIRONMENT = env_bool("DEMO_ENVIRONMENT", True)
@@ -53,6 +55,7 @@ INSTALLED_APPS = [
     "apps.customers",
     "apps.products",
     "apps.orders",
+    "apps.portal",
     "apps.billing",
     "apps.sales",
     "apps.automation",
@@ -153,8 +156,32 @@ def git_commit():
 
 RELEASE_COMMIT = git_commit()
 
-# メールは常にコンソール出力（実送信しない）
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# ---------------------------------------------------------------
+# メール（注文ページの受付メール）
+# 何も設定しなければコンソールに出力するだけで、実際には送らない。
+# 実際に送るときは、.env に EMAIL_BACKEND と SMTP の情報を設定する（ソースコードには書かない）。
+# ---------------------------------------------------------------
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", not EMAIL_USE_SSL)
+# 送信に時間がかかっても、お客様の画面を待たせすぎない
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "sugahara@tomoni-lab.com")
+
+# ---------------------------------------------------------------
+# LINE（注文ページを LINE から開くとき）
+# LIFF_ID と LINE_LOGIN_CHANNEL_ID が空の間は、LINE 用の注文ページは開けない。
+# ---------------------------------------------------------------
+LIFF_ID = os.environ.get("LIFF_ID", "").strip()
+# LIFF アプリを追加した「LINEログイン」チャネルのチャネルID（IDトークンの検証に使う）
+LINE_LOGIN_CHANNEL_ID = os.environ.get("LINE_LOGIN_CHANNEL_ID", "").strip()
+# 公式アカウント（Messaging API チャネル）のチャネルシークレットとアクセストークン（webhook と返信に使う）
+LINE_CHANNEL_SECRET = os.environ.get("LINE_CHANNEL_SECRET", "").strip()
+LINE_CHANNEL_ACCESS_TOKEN = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

@@ -1,0 +1,64 @@
+{% extends "portal/base.html" %}
+{% load static humanize %}
+{% block title %}ご注文{% endblock %}
+{% block main_class %} has-bar{% endblock %}
+{% block content %}
+<h1 class="p-title">ご注文</h1>
+<p class="p-lead">数量を入れて「確認へ進む」を押してください。</p>
+
+{% if cart.errors %}
+<ul class="p-alert" role="alert">
+  {% for error in cart.errors %}<li>{{ error }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if cart.rows %}
+<form method="post" action="{{ urls.confirm }}" id="order-form" data-once data-max-quantity="{{ max_quantity }}" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="idempotency_key" value="{{ key }}">
+  {% if via %}<input type="hidden" name="via" value="{{ via }}">{% endif %}
+
+  <ul class="p-items">
+    {% for row in cart.rows %}
+    <li class="p-item{% if row.quantity %} is-selected{% endif %}" data-price="{{ row.price|floatformat:'0u' }}">
+      <div>
+        <div class="p-item-name">{{ row.product.name }}</div>
+        <div class="p-item-price"><strong>{{ row.price|intcomma }}円</strong>／{{ row.product.unit }}（税抜）</div>
+      </div>
+      <div class="p-stepper">
+        <button type="button" class="p-step" data-step="-1" aria-label="{{ row.product.name }}を1つ減らす">−</button>
+        <input class="p-qty" type="number" name="qty_{{ row.product.id }}" value="{{ row.quantity }}"
+               min="0" max="{{ max_quantity }}" step="1" inputmode="numeric" pattern="[0-9]*"
+               autocomplete="off" aria-label="{{ row.product.name }}の数量">
+        <span class="p-unit">{{ row.product.unit }}</span>
+        <button type="button" class="p-step" data-step="1" aria-label="{{ row.product.name }}を1つ増やす">＋</button>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="p-field">
+    <label for="desired_date">お届け希望日<span class="p-optional">なければ空欄のまま</span></label>
+    <input class="p-input" type="date" id="desired_date" name="desired_date"
+           value="{{ cart.desired_date_raw }}" min="{{ today|date:'Y-m-d' }}">
+  </div>
+  <div class="p-field">
+    <label for="note">備考<span class="p-optional">伝えたいことがあれば</span></label>
+    <textarea class="p-input" id="note" name="note" maxlength="{{ max_note_length }}" rows="3">{{ cart.note }}</textarea>
+  </div>
+
+  <div class="p-bar">
+    <div class="p-bar-inner">
+      <div class="p-bar-sum">
+        <span>合計 <span id="sum-count">{{ cart.total_quantity }}</span> 点</span>
+        <span><strong><span id="sum-amount">{{ cart.totals.subtotal|intcomma }}</span>円</strong> <small>（税抜）</small></span>
+      </div>
+      <button type="submit" class="p-btn p-btn-primary" id="go-confirm">確認へ進む</button>
+    </div>
+  </div>
+</form>
+{% else %}
+<p class="p-note">ただいまご注文いただける商品がありません。お手数ですが、{{ brand.client_name }}（{{ brand.client_phone }}）までご連絡ください。</p>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/portal.js' %}"></script>{% endblock %}

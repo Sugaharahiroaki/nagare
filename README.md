@@ -119,7 +119,9 @@ Microsoft Edge を使うため、Playwright 用ブラウザのダウンロード
 | `SECRET_KEY` | 必須。未設定では起動しません |
 | `DEBUG` | 開発時のみ `True`。公開環境は必ず `False` |
 | `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` | 公開するホスト名 |
-| `DEMO_MODE` | `True` の間は画面に「デモ版」を表示。`False` にしても外部送信は始まりません（外部連携の実装が存在しないため） |
+| `DEMO_MODE` | `True` の間は画面に「デモ版」を表示。`False` にしても、メーカー発注や請求書の送付は始まりません（外部連携の実装が存在しないため） |
+| `EMAIL_BACKEND` `EMAIL_HOST` ほか | 注文ページの受付メールを実際に送るときだけ設定（未設定ならログに出力するだけ） |
+| `LIFF_ID` `LINE_LOGIN_CHANNEL_ID` `LINE_CHANNEL_SECRET` `LINE_CHANNEL_ACCESS_TOKEN` | LINE から注文できるようにするときだけ設定 |
 | `DEMO_ENVIRONMENT` | `True` の環境でのみ `reset_demo` を実行可能 |
 | `SERVICE_NAME` `CLIENT_COMPANY_NAME` `SERVICE_LOGO` など | 表示情報。他社へ展開する際はここを変更 |
 | `DB_ENGINE=postgresql` ほか | PostgreSQL を使う場合（`psycopg` の追加インストールが必要） |
@@ -133,3 +135,4 @@ Microsoft Edge を使うため、Playwright 用ブラウザのダウンロード
 - [docs/HEARING_CHECKLIST.md](docs/HEARING_CHECKLIST.md) … 12月8日のヒアリング項目
 - [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md) … 本番化のロードマップ
 - [docs/DEPLOY.md](docs/DEPLOY.md) … VPS への設置手順
+- [docs/ORDER_PAGE.md](docs/ORDER_PAGE.md) … お客様が専用URL・LINE から注文するページの設定と仕組み
