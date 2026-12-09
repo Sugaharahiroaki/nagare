@@ -16,6 +16,7 @@ from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.core.models import CompanyProfile
 from apps.orders.models import Order
 from apps.orders.services import calculate_totals, create_order
 from apps.products.models import Product
@@ -226,7 +227,7 @@ def _mark_receipt(order, status, error=""):
 
 
 def receipt_mail_body(order):
-    store, brand = order.store, settings.BRAND
+    store, company = order.store, CompanyProfile.load()
     lines = [
         f"{store.display_name} 様", "",
         "ご注文ありがとうございます。下記の内容で受け付けました。", "",
@@ -243,7 +244,8 @@ def receipt_mail_body(order):
         lines += ["", "■ 備考", order.note]
     lines += [
         "", "内容に誤りがある場合は、お手数ですが下記までご連絡ください。", "",
-        brand["client_name"], f"電話：{brand['client_phone']}",
+        company.name, *([f"電話：{company.phone}"] if company.phone else []),
+        *([f"メール：{company.email}"] if company.email else []),
     ]
     return "\n".join(lines)
 
@@ -254,7 +256,8 @@ def send_receipt_email(order):
     if not to:
         _mark_receipt(order, Order.Receipt.NOT_NEEDED)
         return False
-    subject = f"【{settings.BRAND['client_short_name']}】ご注文を受け付けました（{order.number}）"
+    company = CompanyProfile.load()
+    subject = f"【{company.short_name or company.name}】ご注文を受け付けました（{order.number}）"
     try:
         send_mail(subject, receipt_mail_body(order), settings.DEFAULT_FROM_EMAIL, [to])
     except Exception as exc:  # noqa: BLE001  メールの失敗でお客様の注文を失わないよう、すべて受け止める

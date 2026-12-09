@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>請求書 {{ invoice.number }}（デモ）</title>
+  <title>請求書 {{ invoice.number }}{% if demo_mode %}（デモ）{% endif %}</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #F4F6F5; color: #25332E; font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 14px; line-height: 1.7; }
@@ -42,8 +42,8 @@
   <a href="{% url 'billing:detail' invoice.pk %}">請求の画面に戻る</a>
 </div>
 <div class="sheet">
-  <div class="watermark">DEMO</div>
-  <div class="demo-banner">DEMO・正式な請求書ではありません</div>
+  {% if demo_mode %}<div class="watermark">DEMO</div>
+  <div class="demo-banner">DEMO・正式な請求書ではありません</div>{% endif %}
   <h1>請求書</h1>
   <div class="head">
     <div style="flex:1">
@@ -56,9 +56,11 @@
       <div>請求番号：{{ invoice.number }}</div>
       <div>請求日：{% if invoice.issue_date %}{{ invoice.issue_date|date:"Y年n月j日" }}{% else %}（未発行）{% endif %}</div>
       <div style="margin-top:10px"><strong>{{ brand.client_name }}</strong></div>
-      <div>〒{{ brand.client_postal_code }}</div>
+      {% if brand.client_postal_code %}<div>〒{{ brand.client_postal_code }}</div>{% endif %}
       <div>{{ brand.client_address }}</div>
-      <div>電話 {{ brand.client_phone }}</div>
+      {% if brand.client_phone %}<div>電話 {{ brand.client_phone }}{% if brand.client_fax %}　FAX {{ brand.client_fax }}{% endif %}</div>{% endif %}
+      {% if brand.client_email %}<div>{{ brand.client_email }}</div>{% endif %}
+      {% if brand.client_invoice_number %}<div>登録番号：{{ brand.client_invoice_number }}</div>{% endif %}
     </div>
   </div>
 
@@ -73,7 +75,7 @@
           <tr>
             <td>{{ item.order.ordered_at|date:"Y/m/d" }}</td>
             <td>{{ item.store.name }}</td>
-            <td>{{ line.product.name }}</td>
+            <td>{{ line.display_name }}{% if line.tax_rate < 10 %} ※{% endif %}</td>
             <td class="num">{{ line.quantity }}{{ line.product.unit }}</td>
             <td class="num">{{ line.unit_price|yen }}</td>
             <td class="num">{{ line.amount|yen }}</td>
@@ -86,16 +88,22 @@
   </table>
 
   <table class="sum">
+    {% for row in breakdown %}
+    <tr><td>{{ row.rate|floatformat:"-1" }}%対象（税抜）</td><td class="num">{{ row.taxable|yen }}</td></tr>
+    <tr><td>消費税（{{ row.rate|floatformat:"-1" }}%）</td><td class="num">{{ row.tax|yen }}</td></tr>
+    {% empty %}
     <tr><td>小計（税抜）</td><td class="num">{{ invoice.subtotal|yen }}</td></tr>
     <tr><td>消費税</td><td class="num">{{ invoice.tax|yen }}</td></tr>
+    {% endfor %}
     <tr><td><strong>合計（税込）</strong></td><td class="num"><strong>{{ invoice.total|yen }}</strong></td></tr>
     {% if invoice.paid_amount %}<tr><td>入金済み</td><td class="num">{{ invoice.paid_amount|yen }}</td></tr>
     <tr><td>お支払い残高</td><td class="num">{{ invoice.balance|yen }}</td></tr>{% endif %}
   </table>
 
   <div class="foot">
+    {% if has_reduced %}<div>※ は軽減税率（8%）の対象です。</div>{% endif %}
     <div><strong>お振込先</strong>　{{ brand.client_bank_info }}</div>
-    <div style="margin-top:8px; color:#64748B">※ この書類は {{ brand.service_name }} デモ版が作成した見本です。金額・商品・取引先はすべて架空のデータで、請求の効力はありません。</div>
+    {% if demo_mode %}<div style="margin-top:8px; color:#64748B">※ この書類は {{ brand.service_name }} デモ版が作成した見本です。金額・商品・取引先はすべて架空のデータで、請求の効力はありません。</div>{% endif %}
   </div>
 </div>
 </body>

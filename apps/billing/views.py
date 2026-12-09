@@ -67,8 +67,10 @@ def invoice_detail(request, pk):
 def invoice_print(request, pk):
     """印刷用の請求書プレビュー（デモ表示つき）。"""
     invoice = get_object_or_404(Invoice.objects.select_related("organization"), pk=pk)
+    breakdown = services.tax_breakdown(invoice)
     return render(request, "billing/print.html", {
-        "invoice": invoice,
+        "invoice": invoice, "breakdown": breakdown,
+        "has_reduced": any(row["reduced"] for row in breakdown),
         "items": invoice.items.select_related("order", "store").prefetch_related("order__items__product"),
     })
 

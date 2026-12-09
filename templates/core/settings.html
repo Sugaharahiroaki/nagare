@@ -19,27 +19,31 @@
 <div class="row g-4">
   <div class="col-xl-6">
     <section class="card-n h-100 mb-0">
-      <h2 class="card-title-n"><i data-lucide="building-2"></i>表示している会社情報</h2>
+      <h2 class="card-title-n"><i data-lucide="building-2"></i>会社情報</h2>
       <dl class="dl-n">
-        <dt>サービス名</dt><dd>{{ brand.service_name }}（{{ brand.service_kana }}）</dd>
-        <dt>キャッチコピー</dt><dd>{{ brand.tagline }}</dd>
-        <dt>ご利用企業</dt><dd>{{ brand.client_name }}</dd>
-        <dt>所在地</dt><dd>〒{{ brand.client_postal_code }}　{{ brand.client_address }}</dd>
-        <dt>電話番号</dt><dd>{{ brand.client_phone }}</dd>
-        <dt>振込先</dt><dd>{{ brand.client_bank_info }}</dd>
-        <dt>主な取扱商品</dt><dd>{{ brand.main_product_name }}</dd>
-        <dt>開発・提供</dt><dd>{{ brand.vendor_name }}</dd>
+        <dt>会社名</dt><dd>{{ company.name }}</dd>
+        <dt>代表者名</dt><dd>{{ company.representative|default:"未登録" }}</dd>
+        <dt>所在地</dt><dd>{% if company.postal_code %}〒{{ company.postal_code }}　{% endif %}{{ company.address|default:"未登録" }}</dd>
+        <dt>電話番号</dt><dd>{{ company.phone|default:"未登録" }}</dd>
+        <dt>FAX番号</dt><dd>{{ company.fax|default:"未登録" }}</dd>
+        <dt>メールアドレス</dt><dd>{{ company.email|default:"未登録" }}</dd>
+        <dt>インボイス登録番号</dt><dd>{{ company.invoice_number|default:"未登録" }}</dd>
+        <dt>振込先</dt><dd>{% if company.has_bank_account %}{{ company.bank_info }}{% else %}未登録{% endif %}</dd>
       </dl>
-      <div class="note-box mt-3"><i data-lucide="info"></i><span>会社名・ロゴ・住所などは、導入先ごとに設定ファイル（.env）で切り替えられます。変更が必要な場合は {{ brand.vendor_name }} にご連絡ください。</span></div>
+      <div class="mt-3"><a class="btn btn-primary" href="{% url 'company_edit' %}"><i data-lucide="pencil"></i>会社情報を変更する</a></div>
+      <div class="note-box mt-3"><i data-lucide="info"></i><span>ここの内容が、請求書と注文の受付メールに表示されます。サービス名（{{ brand.service_name }}）とロゴの変更は {{ brand.vendor_name }} にご連絡ください。</span></div>
     </section>
   </div>
   <div class="col-xl-6">
     <section class="card-n h-100 mb-0">
-      <h2 class="card-title-n"><i data-lucide="flask-conical"></i>デモ版について</h2>
+      <h2 class="card-title-n"><i data-lucide="{% if demo_mode %}flask-conical{% else %}info{% endif %}"></i>{% if demo_mode %}デモ版について{% else %}このシステムについて{% endif %}</h2>
       <dl class="dl-n">
-        <dt>動作モード</dt><dd>{% if demo_mode %}{% badge "demo" "デモモード" %}{% else %}{% badge "off" "デモモード：オフ" %}{% endif %}</dd>
+        <dt>サービス名</dt><dd>{{ brand.service_name }}（{{ brand.service_kana }}）</dd>
+        <dt>開発・提供</dt><dd>{{ brand.vendor_name }}</dd>
+        <dt>動作モード</dt><dd>{% if demo_mode %}{% badge "demo" "デモモード" %}{% else %}{% badge "on" "本番" %}{% endif %}</dd>
         <dt>登録店舗数</dt><dd>{{ store_count }}店舗</dd>
       </dl>
+      {% if demo_mode %}
       <p class="mt-3 mb-2 fw-bold">デモ版では、次のことは行いません。</p>
       <ul class="mb-0">
         <li>メール・LINE の送信</li>
@@ -48,6 +52,9 @@
         <li>決済、銀行口座との連携</li>
       </ul>
       <div class="note-box mt-3"><i data-lucide="info"></i><span>これらはすべて「疑似実行」として画面と記録に表示しています。表示している顧客・金額・商品は、すべて架空のデータです。</span></div>
+      {% else %}
+      <div class="note-box mt-3"><i data-lucide="info"></i><span>メーカーへの発注、請求書の送付、会計ソフトへの登録は、まだ自動では行いません（画面と記録に表示するだけです）。お客様への注文の受付メール・LINE の返信は、設定が済んでいれば実際に送られます。</span></div>
+      {% endif %}
       <div class="text-center mt-4"><img src="{% static brand.logo %}" alt="{{ brand.service_name }}" style="width: 180px; max-width: 60%;"></div>
     </section>
   </div>

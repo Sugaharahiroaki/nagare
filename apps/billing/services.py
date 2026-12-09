@@ -1,15 +1,17 @@
 """請求・入金の業務処理。金額はすべて Decimal で扱う。"""
 import datetime as dt
+from collections import defaultdict
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Sum
+
 from django.utils import timezone
 
 from apps.automation.models import AutomationFlow, Notification
 from apps.automation.services import DEMO, resolve_notifications, run_flow
-from apps.core.utils import add_months, month_end, month_start, next_code
+from apps.core.utils import add_months, month_end, month_start, next_code, round_yen
+from apps.orders.models import OrderItem
 
 from .models import Invoice, InvoiceItem, Payment
 
@@ -36,11 +38,31 @@ def due_date_for(period_end, payment_due):
     return month_end(next_month)
 
 
+STANDARD_TAX_RATE = Decimal("10")
+
+
+def tax_breakdown(invoice):
+    """税率ごとの「対象額（税抜）」と「消費税額」。インボイス（適格請求書）に記載する内容。
+
+    消費税は、1 枚の請求書につき税率ごとに 1 回だけ端数処理（1円未満を四捨五入）する。
+    注文ごとに丸めた消費税を足し合わせることはしない。
+    """
+    by_rate = defaultdict(Decimal)
+    lines = OrderItem.objects.filter(order__invoice_item__invoice=invoice).values_list("tax_rate", "amount")
+    for rate, amount in lines:
+        by_rate[Decimal(rate)] += amount
+    return [
+        {"rate": rate, "taxable": taxable, "tax": round_yen(taxable * rate / Decimal("100")),
+         "reduced": rate < STANDARD_TAX_RATE}
+        for rate, taxable in sorted(by_rate.items(), reverse=True)
+    ]
+
+
 def recalc_invoice(invoice):
-    totals = invoice.items.aggregate(s=Sum("subtotal"), t=Sum("tax"), g=Sum("total"))
-    invoice.subtotal = totals["s"] or Decimal("0")
-    invoice.tax = totals["t"] or Decimal("0")
-    invoice.total = totals["g"] or Decimal("0")
+    rows = tax_breakdown(invoice)
+    invoice.subtotal = sum((row["taxable"] for row in rows), Decimal("0"))
+    invoice.tax = sum((row["tax"] for row in rows), Decimal("0"))
+    invoice.total = invoice.subtotal + invoice.tax
     invoice.save(update_fields=["subtotal", "tax", "total", "updated_at"])
     return invoice
 
@@ -93,6 +115,7 @@ def issue_invoice(invoice, today=None):
         raise ValidationError("請求対象の注文がないため、発行できません。")
     today = today or timezone.localdate()
 
+    recalc_invoice(invoice)  # 発行する時点の明細で、金額と消費税を確定する
     invoice.issue_date = today
     if not invoice.due_date:
         invoice.due_date = due_date_for(invoice.period_end, "")

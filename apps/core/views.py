@@ -1,15 +1,20 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from apps.audit.models import record
 from apps.automation.models import AutomationFlow
 from apps.customers.models import Store
 from apps.products.models import Product
+
+from .forms import CompanyProfileForm
+from .models import CompanyProfile
 
 
 def settings_view(request):
@@ -19,7 +24,19 @@ def settings_view(request):
         "flow_count": AutomationFlow.objects.filter(is_enabled=True).count(),
         "store_count": Store.objects.filter(is_deleted=False).count(),
         "debug": settings.DEBUG,
+        "company": CompanyProfile.load(),
     })
+
+
+def company_edit(request):
+    """会社情報（請求書や受付メールに出す自社の情報）の登録・変更。"""
+    form = CompanyProfileForm(request.POST or None, instance=CompanyProfile.load())
+    if request.method == "POST" and form.is_valid():
+        company = form.save()
+        record(request.user, "会社情報を変更", company)
+        messages.success(request, "会社情報を保存しました。請求書と受付メールに反映されます。")
+        return redirect("settings")
+    return render(request, "core/company_form.html", {"form": form})
 
 
 @login_not_required
@@ -30,7 +47,7 @@ def manifest_view(request):
         return {"src": static(f"images/{name}"), "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
 
     return JsonResponse({
-        "name": f"{settings.BRAND['service_name']} − {settings.BRAND['client_name']}",
+        "name": f"{settings.BRAND['service_name']} − {CompanyProfile.load().name}",
         "short_name": settings.BRAND["service_name"],
         "lang": "ja",
         "start_url": reverse("home"),

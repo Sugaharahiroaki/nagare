@@ -11,6 +11,9 @@ from apps.orders.models import Order, OrderItem, Shipment, SupplierOrder
 from apps.products.models import CustomerPrice, Product
 from apps.sales.models import FollowUpTask, SalesActivity
 
+from apps.core.models import CompanyProfile  # noqa: E402
+
+admin.site.register(CompanyProfile)
 admin.site.site_header = "NAGARE 保守用管理サイト"
 admin.site.site_title = "NAGARE"
 

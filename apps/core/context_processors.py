@@ -4,8 +4,11 @@ from django.utils import timezone
 
 def branding(request):
     """全画面で使う表示情報（サービス名・導入先企業名・確認事項の件数など）。"""
+    from apps.core.models import CompanyProfile
+
     context = {
-        "brand": settings.BRAND,
+        # 会社名・住所などは「設定 → 会社情報」で登録した値を優先する
+        "brand": {**settings.BRAND, **CompanyProfile.load().as_brand()},
         "demo_mode": settings.DEMO_MODE,
         "today": timezone.localdate(),
     }

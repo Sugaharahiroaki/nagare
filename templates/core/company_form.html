@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load nagare %}
+{% block title %}会社情報{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">会社情報の変更</h1>
+    <p class="page-lead">ここで登録した内容が、請求書・注文の受付メール・画面の表示に使われます。必須は「会社名」だけです。</p>
+  </div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+
+  <section class="card-n">
+    <h2 class="card-title-n"><i data-lucide="building-2"></i>基本情報</h2>
+    <div class="row g-3">
+      {% field form.name col="col-md-6" required=True %}
+      {% field form.short_name col="col-md-6" %}
+      {% field form.representative col="col-md-6" %}
+      {% field form.postal_code col="col-md-6" %}
+      {% field form.address col="col-12" %}
+      {% field form.phone col="col-md-4" %}
+      {% field form.fax col="col-md-4" %}
+      {% field form.email col="col-md-4" %}
+    </div>
+  </section>
+
+  <section class="card-n">
+    <h2 class="card-title-n"><i data-lucide="receipt"></i>請求書に表示する情報</h2>
+    <div class="row g-3">
+      {% field form.invoice_number col="col-md-6" hint="登録すると、請求書に「登録番号」として表示されます。" %}
+      <div class="col-md-6"></div>
+      {% field form.bank_name col="col-md-6" %}
+      {% field form.bank_branch col="col-md-6" %}
+      {% field form.bank_account_type col="col-md-4" %}
+      {% field form.bank_account_number col="col-md-4" %}
+      {% field form.bank_account_holder col="col-md-4" hint="例：ユ）クラヤ" %}
+    </div>
+  </section>
+
+  <div class="d-flex gap-3 flex-wrap">
+    <button type="submit" class="btn btn-primary btn-lg"><i data-lucide="save"></i>保存する</button>
+    <a class="btn btn-outline-secondary btn-lg" href="{% url 'settings' %}">やめる</a>
+  </div>
+</form>
+{% endblock %}
