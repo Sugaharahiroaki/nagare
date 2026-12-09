@@ -22,15 +22,14 @@ def _char(label, max_length=120, **kwargs):
 
 
 class CustomerForm(StyledFormMixin, forms.Form):
-    """お客様の登録・編集フォーム。必須は「法人名（屋号）」と「店舗名」だけ。"""
+    """お客様の登録・編集フォーム。必須は「法人名（屋号）」だけ。店舗が1つのお客様は、店舗名を空欄にできる。"""
 
     organization_id = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
     # --- 基本情報 ---
     org_name = _char("法人名・屋号")
     org_name_kana = _char("法人名フリガナ", 160)
-    store_name = forms.CharField(label="店舗名", max_length=120,
-                                 error_messages={"required": "店舗名を入力してください。"})
+    store_name = _char("店舗名")
     representative = _char("代表者名", 60)
     contact_name = _char("担当者名", 60)
     phone = _char("電話番号", 20, widget=forms.TextInput(attrs={"inputmode": "tel"}))
@@ -127,12 +126,13 @@ class CustomerForm(StyledFormMixin, forms.Form):
                     )
 
         store_name = (data.get("store_name") or "").strip()
-        if store_name and self.organization is not None:
+        if self.organization is not None:
             same = Store.objects.filter(organization=self.organization, name=store_name)
             if store is not None:
                 same = same.exclude(pk=store.pk)
             if same.exists():
-                self.add_error("store_name", "この法人には、同じ名前の店舗がすでに登録されています。")
+                self.add_error("store_name", "この法人には、同じ名前の店舗がすでに登録されています。" if store_name else
+                               "この法人には店舗名のない登録がすでにあります。店舗を分けるときは、店舗名を入力してください。")
 
         start, end = data.get("trial_start"), data.get("trial_end")
         if start and end and end < start:

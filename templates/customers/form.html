@@ -13,7 +13,7 @@
     <h1 class="page-title">{% if mode == "edit" %}お客様情報の変更{% else %}新しいお客様の登録{% endif %}</h1>
     <p class="page-lead">
       {% if mode == "edit" %}{{ store.display_name }}（{{ store.code }}）
-      {% else %}必須の入力は <strong>「法人名・屋号」と「店舗名」だけ</strong> です。ほかの項目は、あとから登録できます。{% endif %}
+      {% else %}必須の入力は <strong>「法人名・屋号」だけ</strong> です。ほかの項目は、あとから登録できます。{% endif %}
     </p>
   </div>
 </div>
@@ -52,7 +52,7 @@
       <div class="row g-3">
         {% field form.org_name col="col-md-6 org-only" required=True hint="個人のお店の場合は、屋号（お店の名前）を入力してください。" %}
         {% field form.org_name_kana col="col-md-6 org-only" %}
-        {% field form.store_name hint="1店舗だけの場合は「本店」などで構いません。" %}
+        {% field form.store_name hint="1店舗だけの場合は空欄で構いません。" %}
         {% field form.representative col="col-md-6 org-only" %}
         {% field form.contact_name %}
         {% field form.phone %}

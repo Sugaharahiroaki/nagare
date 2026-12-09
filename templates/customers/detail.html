@@ -57,7 +57,7 @@
           <h2 class="card-title-n"><i data-lucide="building-2"></i>法人・店舗</h2>
           <dl class="dl-n">
             <dt>法人名・屋号</dt><dd>{{ organization.name }}{% if organization.name_kana %}<span class="muted small d-block">{{ organization.name_kana }}</span>{% endif %}</dd>
-            <dt>店舗名</dt><dd>{{ store.name }}</dd>
+            <dt>店舗名</dt><dd>{{ store.name|default:"（なし）" }}</dd>
             <dt>代表者名</dt><dd>{{ organization.representative|dash }}</dd>
             <dt>担当者名</dt><dd>{{ store.contact_name|dash }}</dd>
             <dt>電話番号</dt><dd>{{ store.phone|default:organization.phone|dash }}</dd>

@@ -68,7 +68,18 @@ class CustomerRegistrationTests(NagareTestCase):
         response = self.client.post(reverse("customers:create"), {"status": "active", "price_tier": "standard"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "法人名または屋号を入力してください。")
-        self.assertContains(response, "店舗名を入力してください。")
+
+    def test_single_account_customer_needs_no_store_name(self):
+        """店舗が1つだけのお客様は、店舗名なしで登録でき、法人名だけで表示される。"""
+        data = {"org_name": "有限会社ひとつ屋", "store_name": "", "status": "active", "price_tier": "standard"}
+        self.client.post(reverse("customers:create"), data)
+        store = Store.objects.get(organization__name="有限会社ひとつ屋")
+        self.assertEqual((store.name, store.display_name, str(store)), ("", "有限会社ひとつ屋", "有限会社ひとつ屋"))
+        self.assertContains(self.client.get(reverse("portal:form", args=[store.order_token])), "有限会社ひとつ屋 様")
+        # 同じ法人に、店舗名のない登録をもう1つは作れない
+        response = self.client.post(reverse("customers:create"), {**data, "organization_id": store.organization_id, "org_name": ""})
+        self.assertContains(response, "この法人には店舗名のない登録がすでにあります。")
+        self.assertEqual(Store.objects.filter(organization=store.organization).count(), 1)
 
     def test_add_store_to_existing_organization(self):
         before = Organization.objects.count()

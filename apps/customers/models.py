@@ -73,7 +73,8 @@ class Store(TimeStampedModel):
         Organization, verbose_name="法人", on_delete=models.PROTECT, related_name="stores"
     )
     code = models.CharField("店舗番号", max_length=20, unique=True)
-    name = models.CharField("店舗名", max_length=120, db_index=True)
+    # 店舗が1つだけのお客様（法人＝1アカウント）は、店舗名を空欄にできる
+    name = models.CharField("店舗名", max_length=120, blank=True, db_index=True)
     status = models.CharField(
         "利用状況", max_length=20, choices=Status.choices, default=Status.NEGOTIATING, db_index=True
     )
@@ -118,14 +119,14 @@ class Store(TimeStampedModel):
         ]
 
     def __str__(self):
-        return f"{self.organization.name} {self.name}"
+        return f"{self.organization.name} {self.name}".strip()
 
     def get_absolute_url(self):
         return reverse("customers:detail", args=[self.pk])
 
     @property
     def display_name(self):
-        return f"{self.organization.name}　{self.name}"
+        return f"{self.organization.name}　{self.name}" if self.name else self.organization.name
 
     @property
     def delivery_parts(self):
