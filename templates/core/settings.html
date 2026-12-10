@@ -59,4 +59,56 @@
     </section>
   </div>
 </div>
+
+<section class="card-n mt-4" id="push">
+  <h2 class="card-title-n"><i data-lucide="bell-ring"></i>スマホへの通知（プッシュ通知）</h2>
+  <p class="muted">注文が入ったときなどに、スマホやパソコンへ通知を出します。{{ brand.service_name }} を開いていなくても届きます。</p>
+  <div class="row g-4">
+    <div class="col-xl-6">
+      <h3 class="h6 fw-bold">通知する場面</h3>
+      <form method="post" action="{% url 'push:settings' %}">
+        {% csrf_token %}
+        {% for field in push_form %}
+        <div class="form-check mb-3">
+          {{ field }}
+          <div>
+            <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="muted small ps-2">{{ field.help_text }}</div>
+          </div>
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary"><i data-lucide="save"></i>通知の設定を保存する</button>
+      </form>
+      <div class="note-box mt-3"><i data-lucide="info"></i><span>この設定は、通知を受け取っているすべての端末に共通です。本部への発注と請求書の送付は、まだ自動では行っていません。いまの「処理がすべて完了」は、{{ brand.service_name }} の中での発注データの作成と請求の準備が済んだ時点を指します。</span></div>
+    </div>
+    <div class="col-xl-6">
+      <h3 class="h6 fw-bold">この端末</h3>
+      <div id="push-device" data-key="{{ push_public_key }}" data-csrf="{{ csrf_token }}" data-sw="{% url 'service_worker' %}"
+           data-subscribe="{% url 'push:subscribe' %}" data-unsubscribe="{% url 'push:unsubscribe' %}" data-test="{% url 'push:test' %}">
+        <p class="mb-3"><span class="status status-muted" data-push-status>確認しています…</span></p>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-primary" data-push-on hidden><i data-lucide="bell-plus"></i>この端末で通知を受け取る</button>
+          <button type="button" class="btn btn-outline-primary" data-push-test hidden><i data-lucide="send"></i>テストの通知を送る</button>
+          <button type="button" class="btn btn-outline-secondary" data-push-off hidden><i data-lucide="bell-off"></i>この端末の通知を止める</button>
+        </div>
+        <p class="muted mt-3 mb-0" data-push-hint hidden></p>
+      </div>
+      <h3 class="h6 fw-bold mt-4">通知を受け取っている端末</h3>
+      {% if push_devices %}
+      <ul class="mb-0">
+        {% for device in push_devices %}
+        <li>{{ device.device }}（{{ device.user.last_name|default:device.user.get_username }}　{{ device.created_at|date:"Y/n/j" }} 登録）</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted mb-0">まだありません。通知を受け取りたい端末でこの画面を開き、「この端末で通知を受け取る」を押してください。</p>
+      {% endif %}
+      <div class="note-box mt-3"><i data-lucide="smartphone"></i><span>iPhone・iPad は、先に共有ボタンから「ホーム画面に追加」を行い、ホーム画面のアイコンから開いてください。Android とパソコンは、そのままブラウザで設定できます。</span></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/push.js' %}"></script>
 {% endblock %}

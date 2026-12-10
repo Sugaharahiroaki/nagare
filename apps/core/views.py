@@ -12,6 +12,9 @@ from apps.audit.models import record
 from apps.automation.models import AutomationFlow
 from apps.customers.models import Store
 from apps.products.models import Product
+from apps.push import services as push_services
+from apps.push.forms import PushSettingsForm
+from apps.push.models import PushSettings, PushSubscription
 
 from .forms import CompanyProfileForm
 from .models import CompanyProfile
@@ -25,6 +28,10 @@ def settings_view(request):
         "store_count": Store.objects.filter(is_deleted=False).count(),
         "debug": settings.DEBUG,
         "company": CompanyProfile.load(),
+        "push_form": PushSettingsForm(instance=PushSettings.load()),
+        "push_ready": push_services.is_configured(),
+        "push_public_key": settings.VAPID_PUBLIC_KEY,
+        "push_devices": PushSubscription.objects.select_related("user"),
     })
 
 

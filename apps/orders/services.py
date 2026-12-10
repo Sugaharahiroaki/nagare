@@ -13,6 +13,7 @@ from apps.billing.services import add_order_to_invoice, remove_order_from_invoic
 from apps.core.utils import next_code, round_yen
 from apps.customers.models import Store
 from apps.products.services import get_price
+from apps.push import services as push_services
 
 from .models import Order, OrderItem, Shipment, SupplierOrder
 
@@ -203,6 +204,7 @@ def process_order(order):
     resolve_notifications(kinds=ORDER_PROBLEM_KINDS, order=order)
     if order.supplier_ordered_at is None:
         return ProcessResult("success", "注文を受け付けました。「メーカー発注」の自動化が停止中のため、発注待ちです。", runs)
+    push_services.notify_order_completed(order)
     return ProcessResult("success", "自動処理が完了しました。", runs)
 
 

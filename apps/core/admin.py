@@ -9,11 +9,19 @@ from apps.billing.models import Invoice, InvoiceItem, Payment
 from apps.customers.models import Contact, Installation, LineAccount, Organization, Store, TradingCondition
 from apps.orders.models import Order, OrderItem, Shipment, SupplierOrder
 from apps.products.models import CustomerPrice, Product
+from apps.push.models import PushSettings, PushSubscription
 from apps.sales.models import FollowUpTask, SalesActivity
 
 from apps.core.models import CompanyProfile  # noqa: E402
 
 admin.site.register(CompanyProfile)
+admin.site.register(PushSettings)
+
+
+@admin.register(PushSubscription)
+class PushSubscriptionAdmin(admin.ModelAdmin):
+    list_display = ["user", "device", "created_at", "last_sent_at"]
+    readonly_fields = ["endpoint", "p256dh", "auth"]
 admin.site.site_header = "NAGARE 保守用管理サイト"
 admin.site.site_title = "NAGARE"
 

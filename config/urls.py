@@ -7,6 +7,7 @@ from apps.accounts.forms import LoginForm
 from apps.core.views import company_edit, manifest_view, settings_view, version_view
 from apps.dashboard.views import home
 from apps.portal.views import line_webhook
+from apps.push.views import service_worker
 
 urlpatterns = [
     path("", home, name="home"),
@@ -26,6 +27,9 @@ urlpatterns = [
     path("history/", include("apps.audit.urls")),
     path("settings/", settings_view, name="settings"),
     path("settings/company/", company_edit, name="company_edit"),
+    path("push/", include("apps.push.urls")),
+    # 通知を受け取るためのプログラム。サイト全体で働かせるため、一番上の階層から配る
+    path("sw.js", service_worker, name="service_worker"),
     path("version/", version_view, name="version"),
     path("manifest.webmanifest", manifest_view, name="manifest"),
     path("admin/", admin.site.urls),

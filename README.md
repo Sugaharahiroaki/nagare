@@ -132,6 +132,8 @@ Microsoft Edge を使うため、Playwright 用ブラウザのダウンロード
 
 - [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) … 商談時の操作手順
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) … システム構成・データベース・自動化フロー
+- [docs/PUSH.md](docs/PUSH.md) … スマホへのプッシュ通知の使い方と設定
+- [docs/SERVER.md](docs/SERVER.md) … 本番サーバーの構成・バックアップ
 - [docs/HEARING_CHECKLIST.md](docs/HEARING_CHECKLIST.md) … 12月8日のヒアリング項目
 - [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md) … 本番化のロードマップ
 - [docs/DEPLOY.md](docs/DEPLOY.md) … VPS への設置手順

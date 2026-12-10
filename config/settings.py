@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "apps.products",
     "apps.orders",
     "apps.portal",
+    "apps.push",
     "apps.billing",
     "apps.sales",
     "apps.automation",
@@ -182,6 +183,16 @@ LINE_LOGIN_CHANNEL_ID = os.environ.get("LINE_LOGIN_CHANNEL_ID", "").strip()
 # 公式アカウント（Messaging API チャネル）のチャネルシークレットとアクセストークン（webhook と返信に使う）
 LINE_CHANNEL_SECRET = os.environ.get("LINE_CHANNEL_SECRET", "").strip()
 LINE_CHANNEL_ACCESS_TOKEN = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "").strip()
+
+# --- プッシュ通知（スマホやパソコンに出るお知らせ） ---
+# 送信に使う鍵。「python manage.py generate_vapid_keys」で作り、.env に書く（ソースコードには書かない）。
+# 未設定の間は、通知は送られない。
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
+# 通知サービスに伝える連絡先。このサイトのアドレスを使う。
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "").strip() or f"https://{ALLOWED_HOSTS[0]}"
+# 通知サービスとの通信を待たずに、裏で送る（自動テストでは False にして、その場で送る）。
+PUSH_IN_BACKGROUND = env_bool("PUSH_IN_BACKGROUND", True)
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

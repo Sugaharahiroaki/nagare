@@ -21,6 +21,7 @@ from apps.orders.models import Order
 from apps.orders.services import calculate_totals, create_order
 from apps.products.models import Product
 from apps.products.services import price_table_for_store
+from apps.push import services as push_services
 
 from . import line
 
@@ -193,6 +194,7 @@ def place_order(store, cart, *, channel, key, line_user_id=""):
                 order = create_order(
                     store, cart.lines, channel=channel, note=cart.note, desired_date=cart.desired_date,
                     idempotency_key=key, line_user_id=line_user_id if by_line else "", receipt_status=receipt)
+            push_services.notify_order_received(order)
             return order, True
         except IntegrityError:
             # 同じキーの注文が同時に保存された（二重送信）なら、その注文を返す
