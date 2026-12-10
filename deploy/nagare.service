@@ -1,0 +1,13 @@
+[Unit]
+Description=NAGARE (Gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=nagare
+Group=nagare
+WorkingDirectory=/opt/nagare/app
+ExecStart=/opt/nagare/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8010 --workers 3 --timeout 60
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

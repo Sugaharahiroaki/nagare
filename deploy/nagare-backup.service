@@ -1,0 +1,9 @@
+[Unit]
+Description=Back up the NAGARE database and uploads
+
+[Service]
+Type=oneshot
+User=nagare
+Group=nagare
+ExecStart=/usr/local/sbin/nagare-backup
+SyslogIdentifier=nagare-backup

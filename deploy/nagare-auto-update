@@ -33,6 +33,10 @@ echo "反映を開始します：${current:0:7} → ${target:0:7}"
 
 host=$(grep -m1 '^ALLOWED_HOSTS=' .env | cut -d= -f2 | cut -d, -f1)
 
+db_engine=$(grep -m1 '^DB_ENGINE=' .env | cut -d= -f2)
+db_name=$(grep -m1 '^DB_NAME=' .env | cut -d= -f2)
+db_name=${db_name:-nagare}
+
 sqlite_copy() {  # SQLite を、使用中でも安全に複写する（$1 → $2）
   "$PY" - "$1" "$2" <<'PY'
 import sqlite3, sys
@@ -42,6 +46,25 @@ with dst:
 src.close()
 dst.close()
 PY
+}
+
+# データベースの控えを取る／控えから戻す。
+# PostgreSQL（.env の DB_ENGINE=postgresql）のときは、nagare ユーザーがパスワードなしで
+# つなげる設定（peer 認証）を前提にしている。
+db_save() {
+  if [ "$db_engine" = postgresql ]; then
+    pg_dump -Fc -f "$STATE/db-before-update.dump" "$db_name"
+  else
+    sqlite_copy db.sqlite3 "$STATE/db-before-update.sqlite3"
+  fi
+}
+
+db_restore() {
+  if [ "$db_engine" = postgresql ]; then
+    psql -q -v ON_ERROR_STOP=1 -d "$db_name" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'       && pg_restore --no-owner -d "$db_name" "$STATE/db-before-update.dump"
+  else
+    sqlite_copy "$STATE/db-before-update.sqlite3" db.sqlite3
+  fi
 }
 
 healthy() {  # ログイン画面が 200 を返すまで、最大 20 秒待つ
@@ -58,7 +81,7 @@ healthy() {  # ログイン画面が 200 を返すまで、最大 20 秒待つ
 
 restart_app() { sudo -n /usr/bin/systemctl restart nagare.service; }
 
-sqlite_copy db.sqlite3 "$STATE/db-before-update.sqlite3" || { echo "データベースの控えを取れませんでした"; exit 1; }
+db_save || { echo "データベースの控えを取れませんでした"; exit 1; }
 
 if git reset -q --hard "$target" \
   && "$PIP" install -q -r requirements.txt \
@@ -76,7 +99,7 @@ echo "反映に失敗したため、反映前の状態（${current:0:7}）に戻
 echo "$target" > "$STATE/failed"
 git reset -q --hard "$current"
 "$PIP" install -q -r requirements.txt
-sqlite_copy "$STATE/db-before-update.sqlite3" db.sqlite3
+db_restore
 "$PY" manage.py collectstatic --noinput > /dev/null
 restart_app
 if healthy; then

@@ -1,0 +1,44 @@
+#!/bin/bash
+# NAGARE 毎日のバックアップ
+#
+# データベースと、アップロードされたファイル（media）を /opt/nagare/backups に保存する。
+# nagare-backup.timer から毎日 3:30 に、nagare ユーザーで実行される。
+# 14 日より古い控えは消す。
+#
+# 設置先：/usr/local/sbin/nagare-backup（root 所有）
+# 戻し方：docs/SERVER.md を参照
+set -euo pipefail
+
+APP=/opt/nagare/app
+DEST=/opt/nagare/backups
+KEEP_DAYS=14
+
+mkdir -p "$DEST"
+chmod 700 "$DEST"
+cd "$APP"
+
+stamp=$(date +%Y%m%d-%H%M%S)
+db_engine=$(grep -m1 '^DB_ENGINE=' .env | cut -d= -f2)
+db_name=$(grep -m1 '^DB_NAME=' .env | cut -d= -f2)
+db_name=${db_name:-nagare}
+
+if [ "$db_engine" = postgresql ]; then
+  pg_dump -Fc -f "$DEST/db-$stamp.dump.tmp" "$db_name"
+  mv "$DEST/db-$stamp.dump.tmp" "$DEST/db-$stamp.dump"
+else
+  /opt/nagare/venv/bin/python - db.sqlite3 "$DEST/db-$stamp.sqlite3" <<'PY'
+import sqlite3, sys
+src, dst = sqlite3.connect(sys.argv[1]), sqlite3.connect(sys.argv[2])
+with dst:
+    src.backup(dst)
+src.close()
+dst.close()
+PY
+fi
+
+if [ -d media ] && [ -n "$(ls -A media 2>/dev/null)" ]; then
+  tar -czf "$DEST/media-$stamp.tar.gz" media
+fi
+
+find "$DEST" -maxdepth 1 -type f \( -name 'db-*' -o -name 'media-*' \) -mtime +"$KEEP_DAYS" -delete
+echo "バックアップしました：$(ls -1 "$DEST" | grep -c "$stamp") 個（$stamp）"
